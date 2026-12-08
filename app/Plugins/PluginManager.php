@@ -2,68 +2,68 @@
 
 namespace App\Plugins;
 
+use App\Models\InstalledPlugin;
 use App\Plugins\Contracts\ContributesCredentials;
 use App\Plugins\Contracts\ContributesLoopTicks;
+use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
 use App\Plugins\Contracts\Plugin;
 use App\Support\EngineLog;
+use Composer\Autoload\ClassLoader;
 use Illuminate\Contracts\Foundation\Application;
 use InvalidArgumentException;
 
 /**
- * Discovers first-party plugins from config, applies live enablement from {@see PluginSettings},
- * and exposes contribution hooks. Enable/disable is checked on each call so Settings toggles apply
- * without restarting `mymate:loop` (same idea as engine cadence Settings).
+ * Loads **installed + active** plugins from disk (storage/app/plugins/{id}) and exposes
+ * contribution hooks. Inactive or missing plugins contribute nothing. Call {@see forget()}
+ * after install/activate/uninstall so the next request reloads.
  */
 class PluginManager
 {
     /** @var array<string, Plugin>|null */
-    private ?array $plugins = null;
+    private ?array $active = null;
 
-    public function __construct(
-        private Application $app,
-        private PluginSettings $settings,
-    ) {}
+    /** @var list<ClassLoader> */
+    private array $loaders = [];
 
-    /** @return list<Plugin> */
-    public function all(): array
+    public function __construct(private Application $app) {}
+
+    public function forget(): void
     {
-        return array_values($this->plugins());
-    }
-
-    public function get(string $id): ?Plugin
-    {
-        return $this->plugins()[$id] ?? null;
-    }
-
-    public function enabled(string $id): bool
-    {
-        return $this->get($id) !== null && $this->settings->enabled($id);
-    }
-
-    public function setEnabled(string $id, bool $enabled): void
-    {
-        if ($this->get($id) === null) {
-            throw new InvalidArgumentException("Unknown plugin [{$id}].");
+        foreach ($this->loaders as $loader) {
+            $loader->unregister();
         }
+        $this->loaders = [];
+        $this->active = null;
+    }
 
-        $this->settings->setEnabled($id, $enabled);
+    public function active(string $id): bool
+    {
+        return isset($this->activePlugins()[$id]);
+    }
+
+    public function getActive(string $id): ?Plugin
+    {
+        return $this->activePlugins()[$id] ?? null;
     }
 
     /**
-     * Admin / SPA listing payload.
+     * Catalog of every installed plugin (active or not) for the management UI.
      *
-     * @return list<array{id: string, name: string, description: string, enabled: bool}>
+     * @return list<array{id: string, name: string, version: string, description: string, active: bool, has_settings: bool}>
      */
     public function catalog(): array
     {
         $out = [];
-        foreach ($this->all() as $plugin) {
+        foreach (InstalledPlugin::query()->orderBy('name')->get() as $row) {
+            $plugin = $this->active($row->id) ? $this->getActive($row->id) : null;
             $out[] = [
-                'id' => $plugin->id(),
-                'name' => $plugin->name(),
-                'description' => $plugin->description(),
-                'enabled' => $this->settings->enabled($plugin->id()),
+                'id' => $row->id,
+                'name' => $row->name,
+                'version' => $row->version,
+                'description' => (string) ($row->description ?? ''),
+                'active' => (bool) $row->active,
+                'has_settings' => $plugin instanceof ContributesSettings,
             ];
         }
 
@@ -71,14 +71,12 @@ class PluginManager
     }
 
     /**
-     * UI features from enabled plugins only.
-     *
      * @return list<array{id: string, label: string, plugin: string}>
      */
     public function uiFeatures(): array
     {
         $out = [];
-        foreach ($this->enabledPlugins() as $plugin) {
+        foreach ($this->activePlugins() as $plugin) {
             if (! $plugin instanceof ContributesUi) {
                 continue;
             }
@@ -95,14 +93,12 @@ class PluginManager
     }
 
     /**
-     * Credential type contributions from enabled plugins only.
-     *
      * @return list<array{type: string, label: string, plugin: string}>
      */
     public function credentialTypes(): array
     {
         $out = [];
-        foreach ($this->enabledPlugins() as $plugin) {
+        foreach ($this->activePlugins() as $plugin) {
             if (! $plugin instanceof ContributesCredentials) {
                 continue;
             }
@@ -118,10 +114,9 @@ class PluginManager
         return $out;
     }
 
-    /** Run loop hooks for every enabled plugin that opts in. Failures are logged, never fatal. */
     public function runLoopTicks(): void
     {
-        foreach ($this->enabledPlugins() as $plugin) {
+        foreach ($this->activePlugins() as $plugin) {
             if (! $plugin instanceof ContributesLoopTicks) {
                 continue;
             }
@@ -136,62 +131,74 @@ class PluginManager
         }
     }
 
-    /** @return list<Plugin> */
-    private function enabledPlugins(): array
-    {
-        $out = [];
-        foreach ($this->all() as $plugin) {
-            if ($this->settings->enabled($plugin->id())) {
-                $out[] = $plugin;
-            }
-        }
-
-        return $out;
-    }
-
     /** @return array<string, Plugin> */
-    private function plugins(): array
+    private function activePlugins(): array
     {
-        if ($this->plugins !== null) {
-            return $this->plugins;
-        }
-
-        $definitions = config('mymate.plugins.definitions', []);
-        if (! is_array($definitions)) {
-            $definitions = [];
+        if ($this->active !== null) {
+            return $this->active;
         }
 
         $loaded = [];
-        foreach ($definitions as $id => $meta) {
-            if (! is_string($id) || $id === '') {
-                continue;
-            }
-            $class = is_array($meta) ? ($meta['class'] ?? null) : $meta;
-            if (! is_string($class) || $class === '' || ! class_exists($class)) {
-                EngineLog::warning('plugin: missing class', ['id' => $id, 'class' => $class]);
-
-                continue;
-            }
-
-            $plugin = $this->app->make($class);
-            if (! $plugin instanceof Plugin) {
-                EngineLog::warning('plugin: class does not implement Plugin', ['id' => $id, 'class' => $class]);
-
-                continue;
-            }
-            if ($plugin->id() !== $id) {
-                EngineLog::warning('plugin: id mismatch', [
-                    'config_id' => $id,
-                    'plugin_id' => $plugin->id(),
-                    'class' => $class,
+        foreach (InstalledPlugin::query()->where('active', true)->get() as $row) {
+            try {
+                $plugin = $this->bootInstalled($row);
+                $loaded[$plugin->id()] = $plugin;
+            } catch (\Throwable $e) {
+                EngineLog::warning('plugin: failed to boot', [
+                    'id' => $row->id,
+                    'error' => $e->getMessage(),
                 ]);
-
-                continue;
             }
-
-            $loaded[$id] = $plugin;
         }
 
-        return $this->plugins = $loaded;
+        return $this->active = $loaded;
+    }
+
+    private function bootInstalled(InstalledPlugin $row): Plugin
+    {
+        $path = storage_path('app/plugins/'.$row->id);
+        $manifest = PluginManifest::loadFile($path.DIRECTORY_SEPARATOR.'plugin.json');
+        if ($manifest->id !== $row->id) {
+            throw new InvalidArgumentException("Installed id [{$row->id}] does not match manifest [{$manifest->id}].");
+        }
+
+        $this->registerAutoload($path, $manifest);
+
+        $bootstrap = $path.DIRECTORY_SEPARATOR.$manifest->bootstrap;
+        /** @var mixed $result */
+        $result = require $bootstrap;
+        $class = is_string($result) ? $result : null;
+        if (! is_string($class) || $class === '' || ! class_exists($class)) {
+            throw new InvalidArgumentException("Bootstrap for [{$row->id}] must return a plugin class name.");
+        }
+
+        $plugin = $this->app->make($class);
+        if (! $plugin instanceof Plugin) {
+            throw new InvalidArgumentException("[{$class}] does not implement Plugin.");
+        }
+        if ($plugin->id() !== $row->id) {
+            throw new InvalidArgumentException("Plugin class id [{$plugin->id()}] does not match install id [{$row->id}].");
+        }
+
+        return $plugin;
+    }
+
+    private function registerAutoload(string $path, PluginManifest $manifest): void
+    {
+        $map = $manifest->autoload['psr-4'] ?? [];
+        if (! is_array($map) || $map === []) {
+            return;
+        }
+        $loader = new ClassLoader;
+        foreach ($map as $namespace => $rel) {
+            if (! is_string($namespace) || ! is_string($rel)) {
+                continue;
+            }
+            $rel = str_replace(['..', '\\'], ['', '/'], $rel);
+            $dir = $path.DIRECTORY_SEPARATOR.trim($rel, '/');
+            $loader->addPsr4($namespace, $dir);
+        }
+        $loader->register(true);
+        $this->loaders[] = $loader;
     }
 }

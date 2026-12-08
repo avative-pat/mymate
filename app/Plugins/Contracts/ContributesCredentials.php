@@ -4,9 +4,9 @@ namespace App\Plugins\Contracts;
 
 /**
  * Optional hook: declare credential types a plugin adds (e.g. a future `smx` type).
- * Core validation and Settings UI ask the {@see \App\Plugins\PluginManager} for the enabled set.
+ * Core validation and Settings UI ask the {@see \App\Plugins\PluginManager} for active plugins.
  *
- * Phase 0: declared for the registry; the noop plugin returns an empty list.
+ * Active plugins only; inactive installs contribute nothing.
  *
  * @phpstan-type CredentialTypeContribution array{type: string, label: string}
  */

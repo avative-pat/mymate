@@ -462,11 +462,18 @@ Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsurePasskeyVeri
             ->middleware('throttle:6,1')->name('settings.cmr.test');
     });
 
-    // First-party plugins: catalog is readable by any operator (SPA feature gating); enable /
-    // disable is admin-only. Disabled plugins must not affect poll or discovery.
+    // Installable plugins: catalog is readable by any operator (SPA feature gating). Install /
+    // activate / remove / settings are admin-only. Inactive plugins contribute nothing.
     Route::get('plugins', [PluginController::class, 'index'])->name('plugins.index');
-    Route::put('settings/plugins/{plugin}', [PluginController::class, 'update'])
-        ->middleware('admin')->name('settings.plugins.update');
+    Route::middleware('admin')->group(function (): void {
+        Route::post('plugins', [PluginController::class, 'install'])->middleware('throttle:10,1')->name('plugins.install');
+        Route::put('plugins/{plugin}', [PluginController::class, 'update'])->name('plugins.update');
+        Route::delete('plugins/{plugin}', [PluginController::class, 'destroy'])->name('plugins.destroy');
+        Route::get('plugins/{plugin}/settings', [PluginController::class, 'showSettings'])->name('plugins.settings.show');
+        Route::put('plugins/{plugin}/settings', [PluginController::class, 'updateSettings'])->name('plugins.settings.update');
+        Route::post('plugins/{plugin}/settings/test', [PluginController::class, 'testSettings'])
+            ->middleware('throttle:6,1')->name('plugins.settings.test');
+    });
     Route::apiResource('credentials', CredentialController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // Remote agents (probes): list is readable by any operator; enrol/delete are admin-only

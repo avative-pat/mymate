@@ -14,9 +14,11 @@ of commit subjects.
 ## [Unreleased]
 
 ### Added
-- First-party **plugin registry**: optional plugins are listed under Settings → Plugins and stay
-  off until an admin enables them. Disabled plugins do not affect poll or discovery. A built-in
-  no-op plugin proves the enable/disable path; real vendor plugins (e.g. Calix SMx) come later.
+- **Installable plugins** (WordPress-style): admins upload a plugin zip under Settings → Plugins,
+  then activate or deactivate it. Bundles use `plugin.json` + `bootstrap.php` under
+  `storage/app/plugins/{id}`; only active installs are loaded. Inactive or missing plugins do no
+  poll, discovery, route, or nav work. Example packages for developers/tests live in
+  `examples/plugins/` and are never auto-loaded.
 - Map notes can link to more places. `tel:` numbers work everywhere, including the public
   wallboard. Notes can also open `vnc://`, `sftp://` and `scp://` sessions (alongside the
   existing `ssh://`), AnyDesk (`anydesk:`), TeamViewer (`teamviewer10:`, `tvcontrol1:`) and

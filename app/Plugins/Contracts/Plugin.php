@@ -3,13 +3,13 @@
 namespace App\Plugins\Contracts;
 
 /**
- * A first-party MyMate plugin. Plugins are listed in `config/mymate.php` under `plugins.definitions`
- * and toggled from Settings. Disabled plugins must contribute nothing to polling, discovery, credentials,
- * or UI - callers always go through {@see \App\Plugins\PluginManager} which checks enablement live.
+ * A MyMate plugin loaded from an installed zip bundle. Manifest metadata is authoritative for
+ * id/name/version in the catalog; the class may still expose {@see id()} for contribution wiring.
+ * Inactive or uninstalled plugins must never run — callers go through {@see \App\Plugins\PluginManager}.
  */
 interface Plugin
 {
-    /** Stable id used in config, settings storage, and the API (kebab-case). */
+    /** Stable id (must match plugin.json "id"). */
     public function id(): string;
 
     public function name(): string;

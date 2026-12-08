@@ -658,16 +658,11 @@ return [
         ],
     ],
 
-    // First-party optional plugins (see App\Plugins\PluginManager). Each entry is off until
-    // an admin enables it in Settings → Plugins. Disabled plugins must not affect poll,
-    // discovery, credentials, or UI. Real vendor plugins live under plugins/<id>/; `noop` is
-    // the Phase 0 self-test and should stay off in production.
+    // Installable (WordPress-style) plugins: zips uploaded under Settings → Plugins are extracted
+    // to storage/app/plugins/{id}. Only **active** installs are bootstrapped. Examples for
+    // developers/tests live in examples/plugins/ and are never auto-loaded.
     'plugins' => [
-        'definitions' => [
-            'noop' => [
-                'class' => \MyMate\Plugins\Noop\NoopPlugin::class,
-            ],
-        ],
+        'max_upload_bytes' => (int) env('MYMATE_PLUGIN_MAX_UPLOAD', 5_000_000),
     ],
 
     // Demo mode (customer-facing sales demo). When enabled the app runs the REAL UI +

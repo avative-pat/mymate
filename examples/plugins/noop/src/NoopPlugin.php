@@ -1,6 +1,6 @@
 <?php
 
-namespace MyMate\Plugins\Noop;
+namespace Examples\Noop;
 
 use App\Plugins\Contracts\ContributesCredentials;
 use App\Plugins\Contracts\ContributesLoopTicks;
@@ -8,15 +8,13 @@ use App\Plugins\Contracts\ContributesUi;
 use App\Plugins\Contracts\Plugin;
 
 /**
- * Built-in proof plugin for the Phase 0 registry. When enabled it exposes a single UI feature
- * flag and increments an in-process tick counter from the poll loop; it never touches devices,
- * discovery, credentials, or poll drivers. Safe to leave installed; defaults to off.
+ * Example installable plugin (see examples/plugins/noop). Used in automated tests via
+ * PluginInstaller::installDirectory — never auto-loaded from the MyMate repo.
  */
 class NoopPlugin implements Plugin, ContributesCredentials, ContributesLoopTicks, ContributesUi
 {
     public const ID = 'noop';
 
-    /** @var int Ticks observed while enabled (process-local; for tests / introspection). */
     private static int $ticks = 0;
 
     public function id(): string
@@ -31,7 +29,7 @@ class NoopPlugin implements Plugin, ContributesCredentials, ContributesLoopTicks
 
     public function description(): string
     {
-        return 'Proves the plugin registry can enable and disable a plugin without affecting poll or discovery. Leave this off in production.';
+        return 'Example installable plugin for tests. Leave inactive in production.';
     }
 
     public function credentialTypes(): array

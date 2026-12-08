@@ -2,19 +2,19 @@
 
 namespace App\Providers;
 
+use App\Plugins\PluginInstaller;
 use App\Plugins\PluginManager;
-use App\Plugins\PluginSettings;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Binds the plugin registry. Individual plugins are constructed lazily by
- * {@see PluginManager} from `config('mymate.plugins.definitions')`.
+ * Installable plugin system. Bundles live under storage/app/plugins/{id}; only active rows in
+ * `installed_plugins` are bootstrapped by {@see PluginManager}.
  */
 class PluginServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(PluginSettings::class);
         $this->app->singleton(PluginManager::class);
+        $this->app->singleton(PluginInstaller::class);
     }
 }

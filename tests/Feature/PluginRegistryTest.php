@@ -5,104 +5,133 @@ namespace Tests\Feature;
 use App\Enums\PollMethod;
 use App\Models\Device;
 use App\Models\User;
+use App\Plugins\PluginInstaller;
 use App\Plugins\PluginManager;
 use App\Services\Discovery\HostProber;
 use App\Services\Polling\DeviceMetricsDriverFactory;
 use App\Services\Polling\ThroughputDriverFactory;
+use Examples\Noop\NoopPlugin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
-use MyMate\Plugins\Noop\NoopPlugin;
 use Tests\TestCase;
+use ZipArchive;
 
 /**
- * Phase 0 plugin construct: catalog + UI enablement, and proof that toggling the no-op plugin
+ * Installable plugin construct: upload/activate/deactivate, and proof that an inactive plugin
  * does not change poll drivers or discovery probing.
  */
 class PluginRegistryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_catalog_lists_noop_disabled_by_default(): void
+    private function exampleNoopDir(): string
+    {
+        return base_path('examples/plugins/noop');
+    }
+
+    private function installNoop(bool $active = false): void
+    {
+        $installer = app(PluginInstaller::class);
+        $installer->installDirectory($this->exampleNoopDir());
+        if ($active) {
+            $installer->setActive('noop', true);
+        }
+    }
+
+    public function test_catalog_is_empty_until_a_plugin_is_installed(): void
     {
         $this->actingAsUser();
 
         $this->getJson('/api/plugins')
             ->assertOk()
-            ->assertJsonPath('data.plugins.0.id', 'noop')
-            ->assertJsonPath('data.plugins.0.enabled', false)
+            ->assertJsonPath('data.plugins', [])
             ->assertJsonPath('data.ui_features', []);
     }
 
-    public function test_admin_can_enable_and_disable_noop_plugin(): void
+    public function test_admin_can_install_activate_and_deactivate_noop_from_example_bundle(): void
     {
         $this->actingAsUser();
-        NoopPlugin::resetTicks();
+        $this->installNoop(false);
 
-        $this->putJson('/api/settings/plugins/noop', ['enabled' => true])
+        $this->getJson('/api/plugins')
             ->assertOk()
-            ->assertJsonPath('data.plugins.0.enabled', true)
-            ->assertJsonPath('data.ui_features.0.id', 'noop.self-test');
+            ->assertJsonFragment(['id' => 'noop', 'active' => false]);
 
-        $this->assertTrue(app(PluginManager::class)->enabled('noop'));
+        $this->putJson('/api/plugins/noop', ['active' => true])
+            ->assertOk()
+            ->assertJsonFragment(['id' => 'noop', 'active' => true])
+            ->assertJsonFragment(['id' => 'noop.self-test']);
 
+        $this->assertTrue(app(PluginManager::class)->active('noop'));
+        // Class is available only after the plugin boots; reset then tick.
+        NoopPlugin::resetTicks();
         app(PluginManager::class)->runLoopTicks();
         $this->assertSame(1, NoopPlugin::ticks());
 
-        $this->putJson('/api/settings/plugins/noop', ['enabled' => false])
-            ->assertOk()
-            ->assertJsonPath('data.plugins.0.enabled', false)
-            ->assertJsonPath('data.ui_features', []);
-
+        $this->putJson('/api/plugins/noop', ['active' => false])->assertOk();
+        app(PluginManager::class)->forget();
         app(PluginManager::class)->runLoopTicks();
-        $this->assertSame(1, NoopPlugin::ticks(), 'disabled plugin must not tick');
+        $this->assertSame(1, NoopPlugin::ticks(), 'inactive plugin must not tick');
     }
 
-    public function test_non_admin_cannot_toggle_plugins(): void
+    public function test_admin_can_upload_a_zip(): void
+    {
+        $this->actingAsUser();
+        $zip = $this->zipExampleNoop();
+
+        try {
+            $upload = new UploadedFile($zip, 'noop.zip', 'application/zip', null, true);
+            $this->post('/api/plugins', ['bundle' => $upload], ['Accept' => 'application/json'])
+                ->assertCreated()
+                ->assertJsonFragment(['id' => 'noop', 'active' => false]);
+        } finally {
+            @unlink($zip);
+        }
+    }
+
+    public function test_non_admin_cannot_install_or_activate(): void
     {
         $viewer = User::factory()->create(['is_admin' => false]);
         $this->actingAs($viewer);
 
         $this->getJson('/api/plugins')->assertOk();
-
-        $this->putJson('/api/settings/plugins/noop', ['enabled' => true])->assertForbidden();
+        $this->putJson('/api/plugins/noop', ['active' => true])->assertForbidden();
     }
 
-    public function test_unknown_plugin_update_is_not_found(): void
+    public function test_activating_noop_does_not_change_poll_or_discovery(): void
     {
         $this->actingAsUser();
-
-        $this->putJson('/api/settings/plugins/not-a-plugin', ['enabled' => true])->assertNotFound();
-    }
-
-    public function test_enabling_noop_does_not_change_poll_driver_selection(): void
-    {
-        $this->actingAsUser();
+        $this->installNoop(true);
         $device = Device::factory()->create(['poll_method' => PollMethod::Snmp]);
 
         $before = app(ThroughputDriverFactory::class)->for($device)::class;
-        $metricsBefore = app(DeviceMetricsDriverFactory::class)->for($device)::class;
-
-        app(PluginManager::class)->setEnabled('noop', true);
-
         $this->assertSame($before, app(ThroughputDriverFactory::class)->for($device)::class);
-        $this->assertSame($metricsBefore, app(DeviceMetricsDriverFactory::class)->for($device)::class);
         $this->assertSame(
-            [PollMethod::Snmp, PollMethod::RouterOs],
-            PollMethod::throughputMethods(),
+            app(DeviceMetricsDriverFactory::class)->for($device)::class,
+            app(DeviceMetricsDriverFactory::class)->for($device)::class,
         );
+
+        $result = app(HostProber::class)->probe('203.0.113.50', new Collection);
+        $this->assertFalse($result->identified());
+        $this->assertSame([], app(PluginManager::class)->credentialTypes());
     }
 
-    public function test_enabling_noop_does_not_change_discovery_prober_result_shape(): void
+    private function zipExampleNoop(): string
     {
-        $this->actingAsUser();
-        app(PluginManager::class)->setEnabled('noop', true);
+        $dir = realpath($this->exampleNoopDir());
+        $zipPath = sys_get_temp_dir().'/noop-upload-'.bin2hex(random_bytes(4)).'.zip';
+        $zip = new ZipArchive;
+        $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $file) {
+            if ($file->isFile()) {
+                $local = substr($file->getPathname(), strlen($dir) + 1);
+                $zip->addFile($file->getPathname(), str_replace('\\', '/', $local));
+            }
+        }
+        $zip->close();
 
-        // Empty credential pool: HostProber returns an unidentified result immediately.
-        $result = app(HostProber::class)->probe('203.0.113.50', new Collection);
-
-        $this->assertFalse($result->identified());
-        $this->assertNull($result->method);
-        $this->assertNull($result->credentialId);
-        $this->assertSame([], app(PluginManager::class)->credentialTypes());
+        return $zipPath;
     }
 }

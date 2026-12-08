@@ -15,7 +15,7 @@ class UpdatePluginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'enabled' => ['required', 'boolean'],
+            'active' => ['required', 'boolean'],
         ];
     }
 }

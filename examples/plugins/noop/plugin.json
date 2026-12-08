@@ -1,0 +1,12 @@
+{
+  "id": "noop",
+  "name": "No-op (plugin self-test)",
+  "version": "0.1.0",
+  "description": "Example installable plugin for tests. Increments a tick counter when active; never touches devices, discovery, or poll drivers.",
+  "bootstrap": "bootstrap.php",
+  "autoload": {
+    "psr-4": {
+      "Examples\\Noop\\": "src/"
+    }
+  }
+}
