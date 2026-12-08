@@ -22,7 +22,7 @@ class DiscoveryCandidate extends Model
 
     protected $fillable = [
         'ip', 'agent_id', 'status', 'sysname', 'detected_method', 'matched_credential_id', 'matched_ssh_credential_id', 'matched_credential_ids', 'first_seen', 'last_seen',
-        'source', 'cmr_device_id', 'mac', 'board', 'os',
+        'source', 'cmr_device_id', 'plugin_external_id', 'mac', 'board', 'os',
     ];
 
     protected $casts = [
@@ -43,9 +43,17 @@ class DiscoveryCandidate extends Model
     /** Paired with the CMR controller (`cmr-ctrl`) rather than found by a subnet sweep. */
     public const SOURCE_CMR = 'cmr';
 
+    /** Offered by an installable plugin inventory sync (e.g. Calix SMx). */
+    public const SOURCE_SMX = 'smx';
+
     public function isCmr(): bool
     {
         return $this->cmr_device_id !== null;
+    }
+
+    public function isSmx(): bool
+    {
+        return $this->source === self::SOURCE_SMX || $this->plugin_external_id !== null;
     }
 
     /** The agent whose subnet sweep found this host, or null for a central scan. A promoted device inherits it. */

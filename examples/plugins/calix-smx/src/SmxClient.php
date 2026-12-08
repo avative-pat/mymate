@@ -4,10 +4,10 @@ namespace Examples\CalixSmx;
 
 use App\Support\OutboundHostGuard;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\PendingRequest;
 
 /**
- * Minimal HTTPS client for the Calix SMx northbound REST API (Basic auth, TLS verified).
- * Phase 1 only needs a reachability/auth check; inventory and fault calls come later.
+ * HTTPS client for the Calix SMx northbound REST API (Basic auth, TLS verified).
  */
 class SmxClient
 {
@@ -20,11 +20,41 @@ class SmxClient
      */
     public function testConnection(): array
     {
+        return $this->getJson($this->settings->testUrl(), expectList: false);
+    }
+
+    /**
+     * Swagger `GET /config/device` — managed systems (OLTs / DPUs).
+     *
+     * @return array{ok: bool, error: ?string, http_status: ?int, data?: list<array<string, mixed>>}
+     */
+    public function listDevices(int $offset = 0, int $limit = 200): array
+    {
+        $url = $this->settings->baseUrl().'/config/device?offset='.$offset.'&limit='.$limit;
+
+        return $this->getJson($url, expectList: true);
+    }
+
+    /**
+     * Swagger `GET /config/device/{device-name}/ont` — ONTs under an OLT.
+     *
+     * @return array{ok: bool, error: ?string, http_status: ?int, data?: list<array<string, mixed>>}
+     */
+    public function listOnts(string $deviceName): array
+    {
+        $url = $this->settings->baseUrl().'/config/device/'.rawurlencode($deviceName).'/ont';
+
+        return $this->getJson($url, expectList: true);
+    }
+
+    /**
+     * @return array{ok: bool, error: ?string, http_status: ?int, data?: list<array<string, mixed>>|array<string, mixed>}
+     */
+    private function getJson(string $url, bool $expectList): array
+    {
         if (! $this->settings->configured()) {
             return ['ok' => false, 'error' => 'Set the SMx base URL, username, and password first.', 'http_status' => null];
         }
-
-        $url = $this->settings->testUrl();
         if (! str_starts_with(strtolower($url), 'https://')) {
             return ['ok' => false, 'error' => 'SMx URL must use HTTPS (verified TLS).', 'http_status' => null];
         }
@@ -38,15 +68,7 @@ class SmxClient
         }
 
         try {
-            // TLS verify stays on (Laravel HTTP default). Pin DNS; never follow redirects so the
-            // Basic auth header cannot leave the checked host.
-            $res = Http::withBasicAuth($this->settings->username(), $this->settings->password())
-                ->acceptJson()
-                ->timeout(15)
-                ->connectTimeout(5)
-                ->withoutRedirecting()
-                ->withOptions($target->pinned())
-                ->get($url);
+            $res = $this->http($target)->get($url);
         } catch (\Throwable $e) {
             return ['ok' => false, 'error' => 'Could not reach SMx: '.$e->getMessage(), 'http_status' => null];
         }
@@ -71,6 +93,45 @@ class SmxClient
             ];
         }
 
-        return ['ok' => true, 'error' => null, 'http_status' => $res->status()];
+        $json = $res->json();
+        if ($expectList) {
+            $list = $this->normalizeList($json);
+
+            return ['ok' => true, 'error' => null, 'http_status' => $res->status(), 'data' => $list];
+        }
+
+        return ['ok' => true, 'error' => null, 'http_status' => $res->status(), 'data' => is_array($json) ? $json : []];
+    }
+
+    private function http(object $target): PendingRequest
+    {
+        return Http::withBasicAuth($this->settings->username(), $this->settings->password())
+            ->acceptJson()
+            ->timeout(30)
+            ->connectTimeout(5)
+            ->withoutRedirecting()
+            ->withOptions($target->pinned());
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeList(mixed $json): array
+    {
+        if (! is_array($json)) {
+            return [];
+        }
+        // Some SMx endpoints wrap rows; prefer a plain list of objects.
+        if ($json !== [] && array_is_list($json)) {
+            return array_values(array_filter($json, 'is_array'));
+        }
+        foreach (['data', 'items', 'devices', 'onts', 'content'] as $key) {
+            if (isset($json[$key]) && is_array($json[$key]) && array_is_list($json[$key])) {
+                return array_values(array_filter($json[$key], 'is_array'));
+            }
+        }
+
+        // Single object → one-element list.
+        return [$json];
     }
 }

@@ -156,6 +156,7 @@ export interface Device {
     backup_commit: string | null;
     // Paired with the CMR controller; null = not a CMR device. Refreshed by the minute sync.
     cmr: DeviceCmr | null;
+    smx?: { kind: string | null; external_id: string; parent_external_id: string | null } | null;
 }
 
 export interface DeviceCmr {
