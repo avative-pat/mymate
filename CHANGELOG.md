@@ -21,8 +21,9 @@ of commit subjects.
   `examples/plugins/` and are never auto-loaded. Active plugins may also contribute credential types and ship prebuilt frontend assets (`frontend/` in the zip) that core loads only while active — settings pages, routes, and device panels via `MyMatePlugins.register`.
 - Optional **Calix SMx** example plugin (`examples/plugins/calix-smx`): install the zip under
   Settings → Plugins, activate it, then configure HTTPS Basic-auth settings (plugin-owned UI) and test with
-  `GET /rest/v1/config/version` (verified TLS only). Inventory sync and alarms are not in this
-  release.
+  `GET /rest/v1/config/version` (verified TLS only). When active it syncs OLTs/ONTs into Discovery
+  (`source=smx`, `plugin_external_links`) for review — never auto-add; promote creates ping-only
+  devices. Alarms are not in this release.
 - Map notes can link to more places. `tel:` numbers work everywhere, including the public
   wallboard. Notes can also open `vnc://`, `sftp://` and `scp://` sessions (alongside the
   existing `ssh://`), AnyDesk (`anydesk:`), TeamViewer (`teamviewer10:`, `tvcontrol1:`) and
