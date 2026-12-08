@@ -10,6 +10,7 @@ import { SensorsSection } from './SensorsSection';
 import { WallEmbedSection } from './WallEmbedSection';
 import { CmrControllerSection } from './CmrControllerSection';
 import { PluginsSection } from './PluginsSection';
+import { usePlugins } from '../api/plugins';
 import { SoundsSection } from './SoundsSection';
 import { useCredentials, useSaveCredential, useDeleteCredential, type CredentialInput } from '../api/credentials';
 import { useMailSettings, useUpdateMailSettings, useTestMail, type MailSettingsInput } from '../api/mailSettings';
@@ -341,6 +342,8 @@ function BackupEngineSection() {
 
 function CredentialForm({ initial, onDone }: { initial?: Credential; onDone: () => void }) {
     const save = useSaveCredential();
+    const { data: plugins } = usePlugins();
+    const pluginCredTypes = plugins?.credential_types ?? [];
     const [form, setForm] = useState<CredentialInput>({
         id: initial?.id,
         name: initial?.name ?? '',
@@ -369,10 +372,16 @@ function CredentialForm({ initial, onDone }: { initial?: Credential; onDone: () 
     return (
         <div className="space-y-2.5 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/10">
             <input className={field} placeholder="Name" value={form.name} onChange={(e) => set('name', e.target.value)} />
-            <select className={field} value={form.type} onChange={(e) => set('type', e.target.value as 'snmp' | 'routeros' | 'ssh')}>
+            <select className={field} value={form.type} onChange={(e) => set('type', e.target.value)}>
                 <option value="snmp">SNMP</option>
                 <option value="routeros">RouterOS API</option>
                 <option value="ssh">SSH (for backups)</option>
+                {pluginCredTypes.map((t) => (
+                    <option key={t.type} value={t.type}>{t.label}</option>
+                ))}
+                {initial && !['snmp', 'routeros', 'ssh'].includes(initial.type) && !pluginCredTypes.some((t) => t.type === initial.type) && (
+                    <option value={initial.type}>{initial.type}</option>
+                )}
             </select>
             {form.type === 'snmp' ? (
                 <>
@@ -606,6 +615,14 @@ function AccountSection() {
     );
 }
 
+
+function credentialTypeLabel(type: string): string {
+    if (type === 'snmp') return 'SNMP';
+    if (type === 'ssh') return 'SSH';
+    if (type === 'routeros') return 'RouterOS';
+    return type;
+}
+
 function CredentialsSection() {
     const { data: creds } = useCredentials();
     const del = useDeleteCredential();
@@ -644,7 +661,7 @@ function CredentialsSection() {
                             <Key weight="light" className="h-4 w-4 shrink-0 text-white/40" />
                             <span className="min-w-0 flex-1 truncate text-sm text-white/85">
                                 {c.name}
-                                <span className="text-white/35"> - {c.type === 'snmp' ? 'SNMP' : c.type === 'ssh' ? 'SSH' : 'RouterOS'}</span>
+                                <span className="text-white/35"> - {credentialTypeLabel(c.type)}</span>
                                 {c.device_count > 0 && <span className="text-white/30"> - {c.device_count} device(s)</span>}
                             </span>
                             {!c.has_secret && <span className="text-[10px] text-amber-300/80">no secret</span>}

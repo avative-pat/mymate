@@ -9,3 +9,8 @@ Bundle layout:
 - `plugin.json` — manifest (`id`, `name`, `version`, `bootstrap`, optional `autoload.psr-4`)
 - `bootstrap.php` — returns the plugin class FQCN
 - `src/` — PHP sources
+
+Shipped examples:
+
+- `noop` — self-test (loop tick + UI marker); used by core plugin tests
+- `calix-smx` — first real plugin: SMx HTTPS settings + `GET /rest/v1/config/version` connection test

@@ -1,0 +1,12 @@
+{
+  "id": "calix-smx",
+  "name": "Calix SMx",
+  "version": "0.1.0",
+  "description": "Monitor Calix access gear through an SMx northbound REST API (server-side HTTPS). Configure the connection after activating.",
+  "bootstrap": "bootstrap.php",
+  "autoload": {
+    "psr-4": {
+      "Examples\\CalixSmx\\": "src/"
+    }
+  }
+}
