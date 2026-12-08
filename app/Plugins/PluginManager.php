@@ -50,7 +50,7 @@ class PluginManager
     /**
      * Catalog of every installed plugin (active or not) for the management UI.
      *
-     * @return list<array{id: string, name: string, version: string, description: string, active: bool, has_settings: bool}>
+     * @return list<array{id: string, name: string, version: string, description: string, active: bool, has_settings: bool, frontend: ?array{js?: string, css?: string}}>
      */
     public function catalog(): array
     {
@@ -64,10 +64,42 @@ class PluginManager
                 'description' => (string) ($row->description ?? ''),
                 'active' => (bool) $row->active,
                 'has_settings' => $plugin instanceof ContributesSettings,
+                // Asset URLs only while active — inactive plugins must not be loadable by the SPA.
+                'frontend' => $row->active ? $this->frontendUrls($row->id) : null,
             ];
         }
 
         return $out;
+    }
+
+    /**
+     * Absolute API URLs for an active plugin's prebuilt frontend entry points, or null.
+     *
+     * @return array{js?: string, css?: string}|null
+     */
+    public function frontendUrls(string $id): ?array
+    {
+        $path = storage_path('app/plugins/'.$id.'/plugin.json');
+        if (! is_file($path)) {
+            return null;
+        }
+        try {
+            $manifest = PluginManifest::loadFile($path);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+        if ($manifest->frontend === null || $manifest->frontend === []) {
+            return null;
+        }
+        $out = [];
+        foreach (['js', 'css'] as $key) {
+            if (! empty($manifest->frontend[$key])) {
+                $rel = ltrim(str_replace('\\', '/', (string) $manifest->frontend[$key]), '/');
+                $out[$key] = url('/api/plugins/'.$id.'/assets/'.$rel);
+            }
+        }
+
+        return $out === [] ? null : $out;
     }
 
     /**

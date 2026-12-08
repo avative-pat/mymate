@@ -1,5 +1,7 @@
 import { MapTrifold, GlobeHemisphereWest, SquaresFour, ListDashes, MagnifyingGlass, ChartLine, Wrench, Warning, Bell, ArrowCircleUp, Archive, GearSix, DownloadSimple, X, CaretDoubleLeft, CaretDoubleRight, type Icon } from '@phosphor-icons/react';
-import { useView, setView, useNavOpen, setNavOpen, useNavCollapsed, setNavCollapsed, type View } from '../../lib/shellStore';
+import { useView, setView, useNavOpen, setNavOpen, useNavCollapsed, setNavCollapsed, navigateTo, pluginRoutePath, type View } from '../../lib/shellStore';
+import { usePluginRoutes } from '../../plugins/hooks';
+import { PuzzlePiece } from '@phosphor-icons/react';
 import { useUpdateCheck } from '../settings/api/updateCheck';
 import { MapLegend } from './MapLegend';
 import { useCurrentUser } from '../auth/api/auth';
@@ -33,6 +35,7 @@ function NavContent({ outageCount, alertCount, collapsible = false }: { outageCo
     const { data: me } = useCurrentUser();
     // Outages is hidden from a restricted operator who hasn't been given it (directly or by a group).
     const items = ITEMS.filter((it) => it.id !== 'outages' || me?.can_view_outages !== false);
+    const pluginRoutes = usePluginRoutes();
     // This install's version, from the update-check endpoint (VERSION file / MYMATE_VERSION).
     const { data: update } = useUpdateCheck();
     const version = update?.current ? (update.current === 'dev' ? 'dev' : `v${update.current}`) : '';
@@ -92,6 +95,35 @@ function NavContent({ outageCount, alertCount, collapsible = false }: { outageCo
                     );
                 })}
             </ul>
+
+            {pluginRoutes.length > 0 && (
+                <ul className="space-y-0.5 pt-2">
+                    <li className="px-2 pb-1 text-[10px] font-medium uppercase tracking-[0.2em] text-white/30">Plugins</li>
+                    {pluginRoutes.map((route) => {
+                        const path = pluginRoutePath(route.pluginId, route.id);
+                        const active = view === 'plugin' && window.location.pathname.toLowerCase() === path;
+                        return (
+                            <li key={`${route.pluginId}:${route.id}`}>
+                                <button
+                                    onClick={() => {
+                                        navigateTo(path);
+                                        setNavOpen(false);
+                                    }}
+                                    data-active={active || undefined}
+                                    className={`mm-nav group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-300 ease-fluid ${
+                                        active
+                                            ? 'bg-white/[0.06] text-white ring-1 ring-white/10'
+                                            : 'text-white/55 hover:bg-white/[0.03] hover:text-white/85'
+                                    }`}
+                                >
+                                    <PuzzlePiece weight={active ? 'fill' : 'light'} className={`h-[18px] w-[18px] ${active ? 'text-emerald-300' : ''}`} />
+                                    <span className="flex-1 text-left">{route.label}</span>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
 
             <div className="mt-auto space-y-4">
                 <MapLegend />

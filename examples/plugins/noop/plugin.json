@@ -8,5 +8,8 @@
     "psr-4": {
       "Examples\\Noop\\": "src/"
     }
+  },
+  "frontend": {
+    "js": "frontend/plugin.js"
   }
 }

@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../lib/apiClient';
 
+export interface PluginFrontend {
+    js?: string;
+    css?: string;
+}
+
 export interface PluginInfo {
     id: string;
     name: string;
@@ -8,6 +13,8 @@ export interface PluginInfo {
     description: string;
     active: boolean;
     has_settings: boolean;
+    /** Absolute asset URLs — only present while the plugin is active. */
+    frontend: PluginFrontend | null;
 }
 
 export interface PluginUiFeature {

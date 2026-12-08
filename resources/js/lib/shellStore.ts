@@ -7,7 +7,7 @@ import { isWall } from './wall';
  * Lives in the shared core so the shell and the topology feature both read/write
  * it without a cross-feature import. No provider needed.
  */
-export type View = 'map' | 'geo' | 'dashboard' | 'devices' | 'device' | 'discovery' | 'graphs' | 'tools' | 'outages' | 'alerts' | 'upgrades' | 'backups' | 'settings' | 'import';
+export type View = 'map' | 'geo' | 'dashboard' | 'devices' | 'device' | 'discovery' | 'graphs' | 'tools' | 'outages' | 'alerts' | 'upgrades' | 'backups' | 'settings' | 'import' | 'plugin';
 
 /** Per-device inspector view prefs. */
 export type ChartMode = 'util' | 'rate';
@@ -92,11 +92,14 @@ const VIEW_TO_PATH: Record<View, string> = {
     backups: '/backups',
     settings: '/settings',
     import: '/import',
+    plugin: '/plugins', // real path carries plugin + route id, see PLUGIN_PAGE
 };
 
 // The full device page (/devices/{id}, /devices/{id}/ports/{ifId}) carries ids in its path,
 // so it's matched by pattern rather than looked up. The page reads the rest of the URL itself.
 const DEVICE_PAGE = /^\/devices\/\d+(\/ports\/\d+)?$/;
+// Active-plugin pages: /plugins/{plugin-id}/{route-id}
+const PLUGIN_PAGE = /^\/plugins\/([a-z0-9-]+)\/([a-z0-9._-]+)$/;
 
 // A bookmarkable map: /maps/{id} or /maps/{id}-{slug}. Only the id is read - the slug is the
 // map's name for people, rewritten to the current name (useMapRoute), so a renamed map's
@@ -110,8 +113,20 @@ function normalisePath(pathname: string): string {
 function pathToView(pathname: string): View {
     const p = normalisePath(pathname);
     if (DEVICE_PAGE.test(p)) return 'device';
+    if (PLUGIN_PAGE.test(p)) return 'plugin';
     if (MAP_PAGE.test(p)) return 'map';
     return (Object.keys(VIEW_TO_PATH) as View[]).find((v) => VIEW_TO_PATH[v] === p) ?? 'map';
+}
+
+/** Plugin route named by /plugins/{id}/{route}, else null. */
+export function pluginRouteFromPath(pathname: string): { pluginId: string; routeId: string } | null {
+    const m = normalisePath(pathname).match(PLUGIN_PAGE);
+    if (!m) return null;
+    return { pluginId: m[1], routeId: m[2] };
+}
+
+export function pluginRoutePath(pluginId: string, routeId: string): string {
+    return `/plugins/${pluginId}/${routeId}`;
 }
 
 /** The map id a /maps/{id}-{slug} path names, else null. */
