@@ -46,7 +46,8 @@ class PluginRegistryTest extends TestCase
         $this->getJson('/api/plugins')
             ->assertOk()
             ->assertJsonPath('data.plugins', [])
-            ->assertJsonPath('data.ui_features', []);
+            ->assertJsonPath('data.ui_features', [])
+            ->assertJsonPath('data.credential_types', []);
     }
 
     public function test_admin_can_install_activate_and_deactivate_noop_from_example_bundle(): void

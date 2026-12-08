@@ -18,7 +18,7 @@ of commit subjects.
   then activate or deactivate it. Bundles use `plugin.json` + `bootstrap.php` under
   `storage/app/plugins/{id}`; only active installs are loaded. Inactive or missing plugins do no
   poll, discovery, route, or nav work. Example packages for developers/tests live in
-  `examples/plugins/` and are never auto-loaded.
+  `examples/plugins/` and are never auto-loaded. Active plugins may also contribute credential types.
 - Map notes can link to more places. `tel:` numbers work everywhere, including the public
   wallboard. Notes can also open `vnc://`, `sftp://` and `scp://` sessions (alongside the
   existing `ssh://`), AnyDesk (`anydesk:`), TeamViewer (`teamviewer10:`, `tvcontrol1:`) and

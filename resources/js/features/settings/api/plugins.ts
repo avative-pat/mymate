@@ -16,9 +16,16 @@ export interface PluginUiFeature {
     plugin: string;
 }
 
+export interface PluginCredentialType {
+    type: string;
+    label: string;
+    plugin: string;
+}
+
 export interface PluginsPayload {
     plugins: PluginInfo[];
     ui_features: PluginUiFeature[];
+    credential_types: PluginCredentialType[];
 }
 
 export interface PluginSettingsField {
