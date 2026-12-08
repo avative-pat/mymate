@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ApiTokenController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BackupSettingController;
 use App\Http\Controllers\Api\CmrSettingController;
+use App\Http\Controllers\Api\PluginController;
 use App\Http\Controllers\Api\CommandRunController;
 use App\Http\Controllers\Api\CommandTemplateController;
 use App\Http\Controllers\Api\ContactController;
@@ -460,6 +461,12 @@ Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsurePasskeyVeri
         Route::post('settings/cmr/test', [CmrSettingController::class, 'test'])
             ->middleware('throttle:6,1')->name('settings.cmr.test');
     });
+
+    // First-party plugins: catalog is readable by any operator (SPA feature gating); enable /
+    // disable is admin-only. Disabled plugins must not affect poll or discovery.
+    Route::get('plugins', [PluginController::class, 'index'])->name('plugins.index');
+    Route::put('settings/plugins/{plugin}', [PluginController::class, 'update'])
+        ->middleware('admin')->name('settings.plugins.update');
     Route::apiResource('credentials', CredentialController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // Remote agents (probes): list is readable by any operator; enrol/delete are admin-only

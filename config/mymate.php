@@ -658,6 +658,18 @@ return [
         ],
     ],
 
+    // First-party optional plugins (see App\Plugins\PluginManager). Each entry is off until
+    // an admin enables it in Settings → Plugins. Disabled plugins must not affect poll,
+    // discovery, credentials, or UI. Real vendor plugins live under plugins/<id>/; `noop` is
+    // the Phase 0 self-test and should stay off in production.
+    'plugins' => [
+        'definitions' => [
+            'noop' => [
+                'class' => \MyMate\Plugins\Noop\NoopPlugin::class,
+            ],
+        ],
+    ],
+
     // Demo mode (customer-facing sales demo). When enabled the app runs the REAL UI +
     // WebSocket pipeline but fed 100% synthetic data by `mymate:demo --run`, and the SPA
     // auto-logs-in a read-only viewer + shows the marketing overlay. Never enable on a
