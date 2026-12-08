@@ -135,4 +135,29 @@ class PluginRegistryTest extends TestCase
 
         return $zipPath;
     }
+
+    public function test_frontend_assets_are_404_until_active_and_block_path_escape(): void
+    {
+        $this->actingAsUser();
+        $this->installNoop(false);
+
+        $this->get('/api/plugins/noop/assets/frontend/plugin.js')->assertNotFound();
+
+        app(\App\Plugins\PluginInstaller::class)->setActive('noop', true);
+
+        $this->get('/api/plugins/noop/assets/frontend/plugin.js')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/javascript; charset=UTF-8');
+
+        $this->get('/api/plugins/noop/assets/frontend/../../plugin.json')->assertNotFound();
+        $this->get('/api/plugins/noop/assets/bootstrap.php')->assertNotFound();
+
+        $catalog = $this->getJson('/api/plugins')->assertOk()->json('data.plugins.0');
+        $this->assertNotNull($catalog['frontend']['js'] ?? null);
+        $this->assertStringContainsString('/api/plugins/noop/assets/frontend/plugin.js', $catalog['frontend']['js']);
+
+        app(\App\Plugins\PluginInstaller::class)->setActive('noop', false);
+        $this->get('/api/plugins/noop/assets/frontend/plugin.js')->assertNotFound();
+        $this->getJson('/api/plugins')->assertJsonPath('data.plugins.0.frontend', null);
+    }
 }

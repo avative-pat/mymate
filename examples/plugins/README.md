@@ -4,13 +4,50 @@ These directories are **reference packages** for developing and testing MyMate p
 **not** auto-installed. Zip a folder (or call `PluginInstaller::installDirectory` in tests),
 upload it under Settings → Plugins, then activate it.
 
-Bundle layout:
+## Bundle layout
 
-- `plugin.json` — manifest (`id`, `name`, `version`, `bootstrap`, optional `autoload.psr-4`)
-- `bootstrap.php` — returns the plugin class FQCN
-- `src/` — PHP sources
+```
+plugin.json          # required manifest
+bootstrap.php        # required; returns the Plugin class FQCN (string)
+src/                 # optional PHP (PSR-4 via manifest autoload.psr-4)
+frontend/            # optional prebuilt SPA assets (js/css)
+public/              # optional alternate static root (same rules as frontend/)
+```
 
-Shipped examples:
+### `plugin.json`
 
-- `noop` — self-test (loop tick + UI marker); used by core plugin tests
-- `calix-smx` — first real plugin: SMx HTTPS settings + `GET /rest/v1/config/version` connection test
+```json
+{
+  "id": "my-plugin",
+  "name": "My Plugin",
+  "version": "0.1.0",
+  "description": "…",
+  "bootstrap": "bootstrap.php",
+  "autoload": {
+    "psr-4": { "Vendor\\MyPlugin\\": "src/" }
+  },
+  "frontend": {
+    "js": "frontend/plugin.js",
+    "css": "frontend/plugin.css"
+  }
+}
+```
+
+- `id`: `^[a-z0-9-]+$`
+- Install extracts to `storage/app/plugins/{id}/`
+- Only **active** plugins are bootstrapped (PHP) and may serve / load frontend assets
+- Frontend JS should call `window.MyMatePlugins.register(id, { settingsPages, devicePanels, routes })`
+- Core loads `frontend.js` (and optional css) only while active; deactivating unloads the script and unregisters contributions
+- Asset URLs: `GET /api/plugins/{id}/assets/frontend/...` — 404 if inactive; paths cannot escape the plugin tree
+
+### What a plugin may contribute
+
+| Hook | Side |
+|------|------|
+| Credentials, loop ticks, settings schema (`Contributes*`) | PHP |
+| Settings pages, nav routes, device panels | Prebuilt JS via `MyMatePlugins.register` |
+
+## Shipped examples
+
+- `noop` — self-test (loop tick + UI marker + sample settings page)
+- `calix-smx` — Calix SMx (on the Phase 1 branch): HTTPS settings UI + device panel

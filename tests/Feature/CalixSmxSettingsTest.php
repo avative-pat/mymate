@@ -179,4 +179,19 @@ class CalixSmxSettingsTest extends TestCase
         $this->getJson('/api/plugins/'.self::PLUGIN_ID.'/settings')->assertNotFound();
         $this->assertNotContains('smx', CredentialTypes::allowed());
     }
+
+    public function test_frontend_assets_served_when_active(): void
+    {
+        $this->actingAsUser();
+        $this->get('/api/plugins/calix-smx/assets/frontend/plugin.js')->assertNotFound();
+
+        $this->installAndActivate();
+
+        $this->get('/api/plugins/calix-smx/assets/frontend/plugin.js')->assertOk();
+        $this->get('/api/plugins/calix-smx/assets/frontend/plugin.css')->assertOk();
+
+        $js = $this->getJson('/api/plugins')->assertOk()->json('data.plugins.0.frontend.js');
+        $this->assertIsString($js);
+        $this->assertStringContainsString('/assets/frontend/plugin.js', $js);
+    }
 }

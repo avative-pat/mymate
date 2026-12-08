@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ApiTokenController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BackupSettingController;
 use App\Http\Controllers\Api\CmrSettingController;
+use App\Http\Controllers\Api\PluginAssetController;
 use App\Http\Controllers\Api\PluginController;
 use App\Http\Controllers\Api\CommandRunController;
 use App\Http\Controllers\Api\CommandTemplateController;
@@ -465,6 +466,9 @@ Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsurePasskeyVeri
     // Installable plugins: catalog is readable by any operator (SPA feature gating). Install /
     // activate / remove / settings are admin-only. Inactive plugins contribute nothing.
     Route::get('plugins', [PluginController::class, 'index'])->name('plugins.index');
+    // Prebuilt frontend assets: same auth as the SPA; 404 unless the plugin is active.
+    Route::get('plugins/{plugin}/assets/{path}', [PluginAssetController::class, 'show'])
+        ->where('path', '.*')->name('plugins.assets.show');
     Route::middleware('admin')->group(function (): void {
         Route::post('plugins', [PluginController::class, 'install'])->middleware('throttle:10,1')->name('plugins.install');
         Route::put('plugins/{plugin}', [PluginController::class, 'update'])->name('plugins.update');

@@ -38,6 +38,7 @@ import { TraceModal } from './TraceModal';
 import { SetParentDialog } from './SetParentDialog';
 import { DeleteDeviceDialog } from './DeleteDeviceDialog';
 import { BackupSection } from '../../backups/components/BackupSection';
+import { PluginDevicePanels } from '../../../plugins/components/PluginDevicePanels';
 import { DeviceResources } from './DeviceResources';
 import { ProbesSection } from './ProbesSection';
 import { ConfirmDialog } from '../../../components/Dialog';
@@ -1038,6 +1039,8 @@ export function DeviceInspector() {
             )}
 
             <BackupSection device={device} isAdmin={isAdmin} />
+
+            <PluginDevicePanels device={device} />
 
             {device.cmr && (
                 <Section title="CMR controller" right={device.cmr.connected ? 'connected' : 'offline'}>

@@ -8,5 +8,9 @@
     "psr-4": {
       "Examples\\CalixSmx\\": "src/"
     }
+  },
+  "frontend": {
+    "js": "frontend/plugin.js",
+    "css": "frontend/plugin.css"
   }
 }
