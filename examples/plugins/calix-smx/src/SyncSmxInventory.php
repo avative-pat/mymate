@@ -116,7 +116,10 @@ class SyncSmxInventory
         ]);
         $link->kind = $kind;
         $link->parent_external_id = $parent;
-        $link->meta = $meta;
+        // Preserve alarm poller fields so inventory ticks don't wipe standing-alarm state.
+        $existing = is_array($link->meta) ? $link->meta : [];
+        $preserved = array_intersect_key($existing, array_flip(PollSmxAlarms::META_KEYS));
+        $link->meta = array_merge($preserved, $meta);
 
         if ($link->device_id) {
             $link->save();

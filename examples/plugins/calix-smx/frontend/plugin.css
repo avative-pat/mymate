@@ -62,3 +62,33 @@
 }
 .calix-smx-panel dt { color: rgba(255, 255, 255, 0.45); }
 .calix-smx-panel dd { font-family: ui-monospace, monospace; color: rgba(255, 255, 255, 0.75); }
+.calix-smx-panel .sev-critical { color: #fda4af; }
+.calix-smx-panel .sev-major { color: #fdba74; }
+.calix-smx-panel .sev-minor { color: #fde68a; }
+.calix-smx-panel .sev-clear { color: #6ee7b7; }
+.calix-smx-panel .alarms-h {
+  margin: 12px 0 6px;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 11px;
+}
+.calix-smx-panel .alarms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.calix-smx-panel .alarms li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.calix-smx-panel .alarms .sev {
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  min-width: 4.5em;
+}
+.calix-smx-panel .alarms-empty {
+  margin: 10px 0 0;
+  color: rgba(255, 255, 255, 0.35);
+}

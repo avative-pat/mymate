@@ -48,6 +48,47 @@ class SmxClient
     }
 
     /**
+     * Swagger `GET /fault/alarm` — standing alarms (CRITICAL / MAJOR / MINOR).
+     *
+     * @return array{ok: bool, error: ?string, http_status: ?int, data?: list<array<string, mixed>>}
+     */
+    public function listStandingAlarms(int $offset = 0, int $limit = 200, ?string $filter = null): array
+    {
+        $q = http_build_query(array_filter([
+            'standing' => 'true',
+            'offset' => $offset,
+            'limit' => $limit,
+            'filter' => $filter,
+        ], static fn ($v) => $v !== null && $v !== ''));
+
+        return $this->getJson($this->settings->baseUrl().'/fault/alarm?'.$q, expectList: true);
+    }
+
+    /**
+     * Swagger `GET /fault/alarm-count` — coarse standing-alarm totals.
+     *
+     * @return array{ok: bool, error: ?string, http_status: ?int, data?: array<string, mixed>}
+     */
+    public function standingAlarmCount(?string $filter = null): array
+    {
+        $q = $filter !== null && $filter !== '' ? '?'.http_build_query(['filter' => $filter]) : '';
+
+        return $this->getJson($this->settings->baseUrl().'/fault/alarm-count'.$q, expectList: false);
+    }
+
+    /**
+     * Swagger `PUT /fault/{device-name}/alarm` — standing alarms for one managed system.
+     *
+     * @return array{ok: bool, error: ?string, http_status: ?int, data?: list<array<string, mixed>>}
+     */
+    public function standingAlarmsForDevice(string $deviceName): array
+    {
+        $url = $this->settings->baseUrl().'/fault/'.rawurlencode($deviceName).'/alarm';
+
+        return $this->putJson($url, expectList: true);
+    }
+
+    /**
      * @return array{ok: bool, error: ?string, http_status: ?int, data?: list<array<string, mixed>>|array<string, mixed>}
      */
     private function getJson(string $url, bool $expectList): array
@@ -125,7 +166,7 @@ class SmxClient
         if ($json !== [] && array_is_list($json)) {
             return array_values(array_filter($json, 'is_array'));
         }
-        foreach (['data', 'items', 'devices', 'onts', 'content'] as $key) {
+        foreach (['data', 'items', 'devices', 'onts', 'alarms', 'content'] as $key) {
             if (isset($json[$key]) && is_array($json[$key]) && array_is_list($json[$key])) {
                 return array_values(array_filter($json[$key], 'is_array'));
             }
@@ -133,5 +174,59 @@ class SmxClient
 
         // Single object → one-element list.
         return [$json];
+    }
+
+    /**
+     * @return array{ok: bool, error: ?string, http_status: ?int, data?: list<array<string, mixed>>|array<string, mixed>}
+     */
+    private function putJson(string $url, bool $expectList): array
+    {
+        if (! $this->settings->configured()) {
+            return ['ok' => false, 'error' => 'Set the SMx base URL, username, and password first.', 'http_status' => null];
+        }
+        if (! str_starts_with(strtolower($url), 'https://')) {
+            return ['ok' => false, 'error' => 'SMx URL must use HTTPS (verified TLS).', 'http_status' => null];
+        }
+
+        $target = OutboundHostGuard::inspectUrl($url);
+        if ($target->isUnresolved()) {
+            return ['ok' => false, 'error' => 'The SMx host name could not be resolved.', 'http_status' => null];
+        }
+        if (! $target->isSafe()) {
+            return ['ok' => false, 'error' => 'The SMx URL is not a safe destination.', 'http_status' => null];
+        }
+
+        try {
+            $res = $this->http($target)->put($url);
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => 'Could not reach SMx: '.$e->getMessage(), 'http_status' => null];
+        }
+
+        if ($res->redirect()) {
+            return [
+                'ok' => false,
+                'error' => "SMx answered with a redirect (HTTP {$res->status()}) - enter the address it redirects to.",
+                'http_status' => $res->status(),
+            ];
+        }
+
+        if ($res->status() === 401 || $res->status() === 403) {
+            return ['ok' => false, 'error' => 'SMx rejected the username or password.', 'http_status' => $res->status()];
+        }
+
+        if (! $res->successful()) {
+            return [
+                'ok' => false,
+                'error' => "SMx returned HTTP {$res->status()}.",
+                'http_status' => $res->status(),
+            ];
+        }
+
+        $json = $res->json();
+        if ($expectList) {
+            return ['ok' => true, 'error' => null, 'http_status' => $res->status(), 'data' => $this->normalizeList($json)];
+        }
+
+        return ['ok' => true, 'error' => null, 'http_status' => $res->status(), 'data' => is_array($json) ? $json : []];
     }
 }

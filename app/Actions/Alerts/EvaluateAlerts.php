@@ -15,6 +15,7 @@ use App\Models\Device;
 use App\Models\DiscoveryCandidate;
 use App\Models\Link;
 use App\Models\NetworkInterface;
+use App\Plugins\PluginManager;
 use App\Support\DeviceScope;
 use App\Support\InterfaceFilter;
 use App\Support\MaintenanceGuard;
@@ -543,6 +544,34 @@ class EvaluateAlerts
                 continue; // rolled up into the agent-down alert
             }
             $out["device:{$d->id}"] = 'Device '.self::label($d->name, $d->mgmt_ip).' is down.';
+        }
+
+        // Plugins (e.g. Calix SMx CRITICAL standing alarms) may signal DeviceDown without
+        // flipping devices.status, so ping liveness and SMx coarse faults can coexist.
+        $byId = $devices->keyBy('id');
+        foreach (app(PluginManager::class)->deviceDownSignals() as $deviceId => $message) {
+            $key = "device:{$deviceId}";
+            if (isset($out[$key])) {
+                continue;
+            }
+            if ($inScope !== null && ! isset($inScope[$deviceId])) {
+                continue;
+            }
+            $d = $byId->get($deviceId);
+            if ($d === null) {
+                continue;
+            }
+            if ($suppressDependent && $hasDownAncestor($deviceId)) {
+                $this->stillDown[$key] = true;
+
+                continue;
+            }
+            if ($suppressDependent && $d->agent_id !== null && isset($downAgentIds[$d->agent_id])) {
+                $this->stillDown[$key] = true;
+
+                continue;
+            }
+            $out[$key] = $message;
         }
 
         return $out;

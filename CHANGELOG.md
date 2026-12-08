@@ -18,12 +18,17 @@ of commit subjects.
   then activate or deactivate it. Bundles use `plugin.json` + `bootstrap.php` under
   `storage/app/plugins/{id}`; only active installs are loaded. Inactive or missing plugins do no
   poll, discovery, route, or nav work. Example packages for developers/tests live in
-  `examples/plugins/` and are never auto-loaded. Active plugins may also contribute credential types and ship prebuilt frontend assets (`frontend/` in the zip) that core loads only while active — settings pages, routes, and device panels via `MyMatePlugins.register`.
+  `examples/plugins/` and are never auto-loaded. Active plugins may also contribute credential types,
+  DeviceDown alert signals (`ContributesDeviceDownSignals`), and ship prebuilt frontend assets
+  (`frontend/` in the zip) that core loads only while active — settings pages, routes, and device
+  panels via `MyMatePlugins.register`.
 - Optional **Calix SMx** example plugin (`examples/plugins/calix-smx`): install the zip under
   Settings → Plugins, activate it, then configure HTTPS Basic-auth settings (plugin-owned UI) and test with
   `GET /rest/v1/config/version` (verified TLS only). When active it syncs OLTs/ONTs into Discovery
   (`source=smx`, `plugin_external_links`) for review — never auto-add; promote creates ping-only
-  devices. Alarms are not in this release.
+  devices. Standing alarms are polled from `GET /fault/alarm` (plus `GET /fault/alarm-count` /
+  `PUT /fault/{device-name}/alarm`) onto the Calix device panel and existing DeviceDown alert
+  policies via a plugin DeviceDown signal hook (ping status is left alone; inactive plugins stay silent).
 - Map notes can link to more places. `tel:` numbers work everywhere, including the public
   wallboard. Notes can also open `vnc://`, `sftp://` and `scp://` sessions (alongside the
   existing `ssh://`), AnyDesk (`anydesk:`), TeamViewer (`teamviewer10:`, `tvcontrol1:`) and

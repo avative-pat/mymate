@@ -3,6 +3,7 @@
 namespace Examples\CalixSmx;
 
 use App\Plugins\Contracts\ContributesCredentials;
+use App\Plugins\Contracts\ContributesDeviceDownSignals;
 use App\Plugins\Contracts\ContributesLoopTicks;
 use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
@@ -13,15 +14,21 @@ use App\Support\EngineLog;
  * Installable Calix SMx northbound integration.
  * Phase 1: connection settings + HTTPS client test.
  * Phase 2: inventory sync into DiscoveryCandidate (never auto-promote).
+ * Phase 3: standing-alarm poll onto DeviceDown policies + device panel.
  */
-class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesUi, ContributesSettings, ContributesLoopTicks
+class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesUi, ContributesSettings, ContributesLoopTicks, ContributesDeviceDownSignals
 {
     public const ID = 'calix-smx';
 
-    private static int $ticksSinceSync = 0;
+    private static int $ticksSinceInventory = 0;
 
-    /** Run inventory about once per minute at a 5s loop cadence. */
-    private const SYNC_EVERY_TICKS = 12;
+    private static int $ticksSinceAlarms = 0;
+
+    /** Inventory about once per minute at a 5s loop cadence. */
+    private const INVENTORY_EVERY_TICKS = 12;
+
+    /** Standing alarms about every 15s at a 5s loop cadence. */
+    private const ALARMS_EVERY_TICKS = 3;
 
     public function id(): string
     {
@@ -100,30 +107,49 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesUi, C
         ];
     }
 
+    public function deviceDownSignals(): array
+    {
+        return PollSmxAlarms::criticalDownSignals();
+    }
+
     public function onLoopTick(): void
     {
         if (! SmxSettings::make()->configured()) {
             return;
         }
-        self::$ticksSinceSync++;
-        if (self::$ticksSinceSync < self::SYNC_EVERY_TICKS) {
-            return;
-        }
-        self::$ticksSinceSync = 0;
 
-        try {
-            $stats = (new SyncSmxInventory(new SmxClient(SmxSettings::make())))();
-            if ($stats['error']) {
-                EngineLog::warning('calix-smx: inventory sync error', $stats);
+        self::$ticksSinceInventory++;
+        self::$ticksSinceAlarms++;
+
+        if (self::$ticksSinceAlarms >= self::ALARMS_EVERY_TICKS) {
+            self::$ticksSinceAlarms = 0;
+            try {
+                $stats = (new PollSmxAlarms(new SmxClient(SmxSettings::make())))();
+                if ($stats['error']) {
+                    EngineLog::warning('calix-smx: alarm poll error', $stats);
+                }
+            } catch (\Throwable $e) {
+                EngineLog::warning('calix-smx: alarm poll failed', ['error' => $e->getMessage()]);
             }
-        } catch (\Throwable $e) {
-            EngineLog::warning('calix-smx: inventory sync failed', ['error' => $e->getMessage()]);
+        }
+
+        if (self::$ticksSinceInventory >= self::INVENTORY_EVERY_TICKS) {
+            self::$ticksSinceInventory = 0;
+            try {
+                $stats = (new SyncSmxInventory(new SmxClient(SmxSettings::make())))();
+                if ($stats['error']) {
+                    EngineLog::warning('calix-smx: inventory sync error', $stats);
+                }
+            } catch (\Throwable $e) {
+                EngineLog::warning('calix-smx: inventory sync failed', ['error' => $e->getMessage()]);
+            }
         }
     }
 
     /** @internal tests */
     public static function resetSyncCounter(): void
     {
-        self::$ticksSinceSync = self::SYNC_EVERY_TICKS;
+        self::$ticksSinceInventory = self::INVENTORY_EVERY_TICKS;
+        self::$ticksSinceAlarms = self::ALARMS_EVERY_TICKS;
     }
 }

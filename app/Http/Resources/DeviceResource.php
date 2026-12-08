@@ -124,7 +124,19 @@ class DeviceResource extends JsonResource
         ];
     }
 
-    /** @return array{kind: ?string, external_id: string, parent_external_id: ?string}|null */
+    /**
+     * @return array{
+     *     kind: ?string,
+     *     external_id: string,
+     *     parent_external_id: ?string,
+     *     alarm_status: ?string,
+     *     highest_severity: ?string,
+     *     alarm_count: int,
+     *     alarm_counts: array<string, int>|null,
+     *     alarms_polled_at: ?string,
+     *     alarms: list<array<string, mixed>>
+     * }|null
+     */
     private function smxPayload(): ?array
     {
         $link = PluginExternalLink::query()
@@ -135,10 +147,22 @@ class DeviceResource extends JsonResource
             return null;
         }
 
+        $meta = is_array($link->meta) ? $link->meta : [];
+        $alarms = $meta['alarms'] ?? [];
+        if (! is_array($alarms)) {
+            $alarms = [];
+        }
+
         return [
             'kind' => $link->kind,
             'external_id' => $link->external_id,
             'parent_external_id' => $link->parent_external_id,
+            'alarm_status' => isset($meta['alarm_status']) ? (string) $meta['alarm_status'] : null,
+            'highest_severity' => isset($meta['highest_severity']) ? (string) $meta['highest_severity'] : null,
+            'alarm_count' => (int) ($meta['alarm_count'] ?? 0),
+            'alarm_counts' => is_array($meta['alarm_counts'] ?? null) ? $meta['alarm_counts'] : null,
+            'alarms_polled_at' => isset($meta['alarms_polled_at']) ? (string) $meta['alarms_polled_at'] : null,
+            'alarms' => array_values(array_filter($alarms, 'is_array')),
         ];
     }
 }

@@ -156,7 +156,23 @@ export interface Device {
     backup_commit: string | null;
     // Paired with the CMR controller; null = not a CMR device. Refreshed by the minute sync.
     cmr: DeviceCmr | null;
-    smx?: { kind: string | null; external_id: string; parent_external_id: string | null } | null;
+    smx?: {
+        kind: string | null;
+        external_id: string;
+        parent_external_id: string | null;
+        alarm_status?: string | null;
+        highest_severity?: string | null;
+        alarm_count?: number;
+        alarm_counts?: Record<string, number> | null;
+        alarms_polled_at?: string | null;
+        alarms?: Array<{
+            severity?: string;
+            device_name?: string;
+            description?: string | null;
+            condition?: string | null;
+            time?: string | number | null;
+        }>;
+    } | null;
 }
 
 export interface DeviceCmr {

@@ -4,6 +4,7 @@ namespace App\Plugins;
 
 use App\Models\InstalledPlugin;
 use App\Plugins\Contracts\ContributesCredentials;
+use App\Plugins\Contracts\ContributesDeviceDownSignals;
 use App\Plugins\Contracts\ContributesLoopTicks;
 use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
@@ -161,6 +162,38 @@ class PluginManager
                 ]);
             }
         }
+    }
+
+    /**
+     * Extra DeviceDown messages from active plugins (device id => message).
+     * First plugin to claim a device wins when several contribute the same id.
+     *
+     * @return array<int, string>
+     */
+    public function deviceDownSignals(): array
+    {
+        $out = [];
+        foreach ($this->activePlugins() as $plugin) {
+            if (! $plugin instanceof ContributesDeviceDownSignals) {
+                continue;
+            }
+            try {
+                foreach ($plugin->deviceDownSignals() as $deviceId => $message) {
+                    $id = (int) $deviceId;
+                    if ($id < 1 || isset($out[$id]) || ! is_string($message) || $message === '') {
+                        continue;
+                    }
+                    $out[$id] = $message;
+                }
+            } catch (\Throwable $e) {
+                EngineLog::warning('plugin: deviceDownSignals failed', [
+                    'plugin' => $plugin->id(),
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $out;
     }
 
     /** @return array<string, Plugin> */
