@@ -104,9 +104,12 @@ class PromoteCandidate
             return $device;
         });
 
-        // After commit: populate the new device right away (interfaces, then a first tick).
-        DiscoverInterfacesJob::dispatch($device->id);
-        PollInterfacesJob::dispatch($device->id);
+        // After commit: populate SNMP/RouterOS devices right away. SMx / ping-only have no
+        // throughput driver — skipping avoids a pointless discover/poll failure every promote.
+        if ($device->poll_method->pollsThroughput()) {
+            DiscoverInterfacesJob::dispatch($device->id);
+            PollInterfacesJob::dispatch($device->id);
+        }
 
         return $device;
     }
@@ -205,8 +208,8 @@ class PromoteCandidate
     }
 
     /**
-     * A device offered by an installable plugin inventory sync (Calix SMx). Ping-only until the
-     * operator assigns a poll method; external id is kept on plugin_external_links.
+     * A device offered by an installable plugin inventory sync (Calix SMx). Uses the SMx poll
+     * method so reachability comes from SMx (not fping); external id stays on plugin_external_links.
      *
      * @param  array{map_id?: int|null, placement?: string|null, placement_fill?: string|null}  $placement
      */
@@ -222,6 +225,7 @@ class PromoteCandidate
             $device = Device::withoutGlobalScope('visibility')->find($link->device_id);
             if ($device !== null) {
                 $this->applySmxDeviceType($device, $smxType);
+                $this->applySmxPollMethod($device);
                 $candidate->update(['status' => DiscoveryStatus::Approved]);
 
                 return $device;
@@ -237,7 +241,7 @@ class PromoteCandidate
             $device = ($this->createDevice)([
                 'name' => $candidate->sysname ?: $candidate->ip,
                 'mgmt_ip' => $candidate->ip,
-                'poll_method' => PollMethod::None,
+                'poll_method' => PollMethod::Smx,
                 'model' => $candidate->board,
                 'device_type' => $smxType ?? 'unknown',
                 'place_on_map' => false,
@@ -245,6 +249,7 @@ class PromoteCandidate
             $this->place($device, $candidate, $placement);
         } else {
             $this->applySmxDeviceType($device, $smxType);
+            $this->applySmxPollMethod($device);
         }
 
         if ($link !== null) {
@@ -293,5 +298,17 @@ class PromoteCandidate
             return;
         }
         $device->forceFill(['device_type' => $smxType])->save();
+    }
+
+    private function applySmxPollMethod(Device $device): void
+    {
+        if ($device->poll_method === PollMethod::Smx) {
+            return;
+        }
+        // Only upgrade ping-only — keep SNMP/RouterOS if the operator already set one.
+        if ($device->poll_method !== PollMethod::None) {
+            return;
+        }
+        $device->forceFill(['poll_method' => PollMethod::Smx])->save();
     }
 }

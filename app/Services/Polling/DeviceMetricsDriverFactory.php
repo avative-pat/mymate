@@ -21,8 +21,8 @@ class DeviceMetricsDriverFactory
         return match ($device->poll_method) {
             PollMethod::Snmp => $this->snmp,
             PollMethod::RouterOs => $this->routerOs,
-            PollMethod::None => throw new \InvalidArgumentException(
-                "Device {$device->id} is ping-only (poll_method=none) and has no metrics driver.",
+            PollMethod::None, PollMethod::Smx => throw new \InvalidArgumentException(
+                "Device {$device->id} (poll_method={$device->poll_method->value}) has no metrics driver.",
             ),
         };
     }

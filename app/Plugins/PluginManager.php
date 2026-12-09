@@ -4,8 +4,10 @@ namespace App\Plugins;
 
 use App\Models\InstalledPlugin;
 use App\Plugins\Contracts\ContributesCredentials;
+use App\Plugins\Contracts\ContributesDeviceDownSignals;
 use App\Plugins\Contracts\ContributesDeviceTypes;
 use App\Plugins\Contracts\ContributesLoopTicks;
+use App\Plugins\Contracts\ContributesPollMethods;
 use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
 use App\Plugins\Contracts\Plugin;
@@ -177,6 +179,39 @@ class PluginManager
         return $out;
     }
 
+    /**
+     * @return list<array{method: string, label: string, plugin: string}>
+     */
+    public function pollMethods(): array
+    {
+        $out = [];
+        foreach ($this->activePlugins() as $plugin) {
+            if (! $plugin instanceof ContributesPollMethods) {
+                continue;
+            }
+            try {
+                foreach ($plugin->pollMethods() as $method) {
+                    $slug = (string) ($method['method'] ?? '');
+                    if ($slug === '') {
+                        continue;
+                    }
+                    $out[] = [
+                        'method' => $slug,
+                        'label' => (string) ($method['label'] ?? $slug),
+                        'plugin' => $plugin->id(),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                EngineLog::warning('plugin: pollMethods failed', [
+                    'plugin' => $plugin->id(),
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $out;
+    }
+
     public function runLoopTicks(): void
     {
         foreach ($this->activePlugins() as $plugin) {
@@ -192,6 +227,38 @@ class PluginManager
                 ]);
             }
         }
+    }
+
+    /**
+     * Extra DeviceDown messages from active plugins (device id => message).
+     * First plugin to claim a device wins when several contribute the same id.
+     *
+     * @return array<int, string>
+     */
+    public function deviceDownSignals(): array
+    {
+        $out = [];
+        foreach ($this->activePlugins() as $plugin) {
+            if (! $plugin instanceof ContributesDeviceDownSignals) {
+                continue;
+            }
+            try {
+                foreach ($plugin->deviceDownSignals() as $deviceId => $message) {
+                    $id = (int) $deviceId;
+                    if ($id < 1 || isset($out[$id]) || ! is_string($message) || $message === '') {
+                        continue;
+                    }
+                    $out[$id] = $message;
+                }
+            } catch (\Throwable $e) {
+                EngineLog::warning('plugin: deviceDownSignals failed', [
+                    'plugin' => $plugin->id(),
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $out;
     }
 
     /** @return array<string, Plugin> */

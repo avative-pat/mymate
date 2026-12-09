@@ -4,6 +4,7 @@ namespace App\Actions\Polling;
 
 use App\Actions\Outages\RecordOutage;
 use App\Enums\DeviceStatus;
+use App\Enums\PollMethod;
 use App\Events\DeviceLatencyUpdated;
 use App\Events\DeviceStatusChanged;
 use App\Models\Device;
@@ -35,9 +36,11 @@ class PingFleet
      */
     public function __invoke(?array $deviceIds = null): int
     {
-        // Skip monitoring-paused devices (monitored=false -> mock/demo) and agent-assigned
-        // devices (agent_id set -> pinged by their remote agent, not from here).
+        // Skip monitoring-paused devices (monitored=false -> mock/demo), agent-assigned
+        // devices (agent_id set -> pinged by their remote agent, not from here), and
+        // plugin status-polled methods (e.g. SMx — ONTs often share an OLT IP).
         $devices = Device::pollable()->whereNull('agent_id')
+            ->where('poll_method', '!=', PollMethod::Smx->value)
             ->when($deviceIds !== null, fn ($q) => $q->whereIn('id', $deviceIds))
             ->get();
 

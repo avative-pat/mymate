@@ -35,7 +35,7 @@ class CaptureDeviceFacts
                 // Ping-only devices expose no facts source - nothing to
                 // capture. (They're already excluded from the discovery cadence that
                 // calls this; this arm just keeps the match total.)
-                PollMethod::None => [],
+                PollMethod::None, PollMethod::Smx => [],
             };
         } catch (Throwable $e) {
             EngineLog::debug('facts: capture skipped', [

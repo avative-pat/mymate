@@ -26,8 +26,8 @@ class ThroughputDriverFactory
             // discovery loops already exclude them, so this is a defensive guard for
             // any direct call path (e.g. on-demand "Discover now") - a clear,
             // credential-free error rather than an UnhandledMatchError.
-            PollMethod::None => throw new \InvalidArgumentException(
-                "Device {$device->id} is ping-only (poll_method=none) and has no throughput driver.",
+            PollMethod::None, PollMethod::Smx => throw new \InvalidArgumentException(
+                "Device {$device->id} (poll_method={$device->poll_method->value}) has no throughput driver.",
             ),
         };
     }

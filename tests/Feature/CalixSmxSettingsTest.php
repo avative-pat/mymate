@@ -52,15 +52,18 @@ class CalixSmxSettingsTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['id' => self::PLUGIN_ID, 'active' => true, 'has_settings' => true])
             ->assertJsonFragment(['id' => 'calix-smx.settings'])
-            ->assertJsonFragment(['type' => 'smx', 'label' => 'Calix SMx API']);
+            ->assertJsonFragment(['type' => 'smx', 'label' => 'Calix SMx API'])
+            ->assertJsonFragment(['method' => 'smx', 'label' => 'Calix SMx']);
 
         $this->assertContains('smx', CredentialTypes::allowed());
 
         $this->getJson('/api/plugins/'.self::PLUGIN_ID.'/settings')
             ->assertOk()
             ->assertJsonPath('data.values.configured', false)
+            ->assertJsonPath('data.values.require_tls', true)
             ->assertJsonPath('data.values.test_path', '/rest/v1/config/version')
-            ->assertJsonPath('data.can_test', true);
+            ->assertJsonPath('data.can_test', true)
+            ->assertJsonFragment(['key' => 'require_tls']);
     }
 
     public function test_admin_can_save_connection_and_secrets_are_not_returned(): void
@@ -85,7 +88,37 @@ class CalixSmxSettingsTest extends TestCase
         $this->assertSame('https://smx.example.com:18443/rest/v1', $settings->baseUrl());
         $this->assertSame('api-user', $settings->username());
         $this->assertSame('api-pass', $settings->password());
+        $this->assertTrue($settings->requireTls());
         $this->assertSame('https://smx.example.com:18443/rest/v1/config/version', $settings->testUrl());
+    }
+
+    public function test_require_tls_defaults_on_and_can_be_turned_off(): void
+    {
+        $this->actingAsUser();
+        $this->installAndActivate();
+
+        $this->assertTrue(SmxSettings::make()->requireTls());
+
+        $this->putJson('/api/plugins/'.self::PLUGIN_ID.'/settings', [
+            'settings' => [
+                'base_url' => 'https://smx.example.com:18443',
+                'username' => 'api-user',
+                'password' => 'api-pass',
+                'require_tls' => false,
+            ],
+        ])->assertOk()
+            ->assertJsonPath('data.values.require_tls', false);
+
+        $this->assertFalse(SmxSettings::make()->requireTls());
+
+        $this->putJson('/api/plugins/'.self::PLUGIN_ID.'/settings', [
+            'settings' => [
+                'require_tls' => true,
+            ],
+        ])->assertOk()
+            ->assertJsonPath('data.values.require_tls', true);
+
+        $this->assertTrue(SmxSettings::make()->requireTls());
     }
 
     public function test_connection_test_hits_swagger_config_version(): void

@@ -105,7 +105,7 @@ class CalixSmxInventoryTest extends TestCase
         $this->assertSame(2, PluginExternalLink::query()->where('plugin_id', 'calix-smx')->count());
     }
 
-    public function test_promote_smx_candidate_creates_ping_only_device_and_keeps_external_link(): void
+    public function test_promote_smx_candidate_creates_smx_polled_device_and_keeps_external_link(): void
     {
         $this->actingAsUser();
         $this->installAndActivate();
@@ -138,7 +138,7 @@ class CalixSmxInventoryTest extends TestCase
         $this->assertDatabaseHas('devices', [
             'id' => $deviceId,
             'mgmt_ip' => '198.51.100.20',
-            'poll_method' => PollMethod::None->value,
+            'poll_method' => PollMethod::Smx->value,
             'device_type' => 'olt',
         ]);
 

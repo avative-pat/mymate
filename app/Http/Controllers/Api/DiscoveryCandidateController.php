@@ -41,8 +41,8 @@ class DiscoveryCandidateController extends Controller
     {
         // Only identified hosts (SNMP/RouterOS) are promotable - there's nothing to poll
         // otherwise. Post-#7 these don't get queued, but legacy rows might still exist.
-        // CMR / plugin inventory (e.g. SMx) candidates are the exception: they become ping-only
-        // devices and need no matched credential at promote time.
+        // CMR / plugin inventory (e.g. SMx) candidates are the exception: they need no matched
+        // SNMP/RouterOS credential at promote time (SMx promote uses poll_method=smx).
         abort_if(
             $candidate->detected_method === null && ! $candidate->isCmr() && ! $candidate->isSmx(),
             Response::HTTP_UNPROCESSABLE_ENTITY,

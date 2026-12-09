@@ -45,7 +45,9 @@ export function PortsTab({ device, params }: { device: Device; params: URLSearch
         return q;
     };
 
-    if (device.poll_method === 'none') return <Empty>Ping-only device, no interfaces are polled.</Empty>;
+    if (device.poll_method === 'none' || device.poll_method === 'smx') {
+        return <Empty>{device.poll_method === 'smx' ? 'SMx-polled device, no SNMP/RouterOS interfaces.' : 'Ping-only device, no interfaces are polled.'}</Empty>;
+    }
     if (isLoading) return <p className="text-sm text-white/35">Loading...</p>;
     if ((ifaces ?? []).length === 0) return <Empty>{device.discovery_error ?? 'No interfaces discovered yet, they appear after a poll.'}</Empty>;
 

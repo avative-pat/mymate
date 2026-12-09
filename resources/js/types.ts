@@ -64,7 +64,8 @@ export interface OperatorGroup {
     user_ids: number[];
 }
 
-export type PollMethod = 'snmp' | 'routeros' | 'none';
+/** Core methods plus plugin slugs (e.g. `smx` while Calix is active). */
+export type PollMethod = 'snmp' | 'routeros' | 'none' | 'smx' | (string & {});
 export type DeviceStatus = 'up' | 'down' | 'unknown';
 /** Core enum values plus optional plugin-contributed slugs (e.g. olt/ont). */
 export type DeviceType = import('./lib/deviceTypes').DeviceType;
@@ -157,7 +158,23 @@ export interface Device {
     backup_commit: string | null;
     // Paired with the CMR controller; null = not a CMR device. Refreshed by the minute sync.
     cmr: DeviceCmr | null;
-    smx?: { kind: string | null; external_id: string; parent_external_id: string | null } | null;
+    smx?: {
+        kind: string | null;
+        external_id: string;
+        parent_external_id: string | null;
+        alarm_status?: string | null;
+        highest_severity?: string | null;
+        alarm_count?: number;
+        alarm_counts?: Record<string, number> | null;
+        alarms_polled_at?: string | null;
+        alarms?: Array<{
+            severity?: string;
+            device_name?: string;
+            description?: string | null;
+            condition?: string | null;
+            time?: string | number | null;
+        }>;
+    } | null;
 }
 
 export interface DeviceCmr {

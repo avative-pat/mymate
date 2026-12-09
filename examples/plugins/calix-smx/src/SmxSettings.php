@@ -7,7 +7,8 @@ use InvalidArgumentException;
 
 /**
  * Operator-editable connection to a Calix SMx northbound API. Secrets are encrypted at rest and
- * never returned — only `*_set` flags. TLS is always verified (no insecure-skip option).
+ * never returned — only `*_set` flags. HTTPS is required; TLS certificate verification defaults
+ * on and can be turned off for lab gear with a weak/self-signed cert (this plugin only).
  */
 class SmxSettings
 {
@@ -51,6 +52,32 @@ class SmxSettings
         return $this->config->decrypt($this->config->get('password'));
     }
 
+    /**
+     * When true (default), the HTTPS client verifies the SMx certificate.
+     * When false, verification is skipped for this plugin's SMx calls only.
+     */
+    public function requireTls(): bool
+    {
+        $value = $this->config->get('require_tls', true);
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_int($value) || is_float($value)) {
+            return (int) $value !== 0;
+        }
+        if (is_string($value)) {
+            $normalized = strtolower(trim($value));
+            if (in_array($normalized, ['0', 'false', 'off', 'no'], true)) {
+                return false;
+            }
+            if (in_array($normalized, ['1', 'true', 'on', 'yes'], true)) {
+                return true;
+            }
+        }
+
+        return (bool) $value;
+    }
+
     public function configured(): bool
     {
         return $this->baseUrl() !== '' && $this->username() !== '' && $this->password() !== '';
@@ -69,6 +96,7 @@ class SmxSettings
             'base_url' => (string) $this->config->get('base_url', ''),
             'username_set' => $this->username() !== '',
             'password_set' => $this->password() !== '',
+            'require_tls' => $this->requireTls(),
             'configured' => $this->configured(),
             'test_path' => self::REST_PREFIX.self::TEST_PATH,
         ];
@@ -87,7 +115,7 @@ class SmxSettings
         if (array_key_exists('base_url', $input)) {
             $base = rtrim((string) $input['base_url'], '/');
             if ($base !== '' && ! str_starts_with(strtolower($base), 'https://')) {
-                throw new InvalidArgumentException('SMx URL must use HTTPS (verified TLS).');
+                throw new InvalidArgumentException('SMx URL must use HTTPS.');
             }
             $existing['base_url'] = $base;
         }
@@ -104,6 +132,30 @@ class SmxSettings
                 : $this->config->encrypt((string) $input['password']);
         }
 
+        if (array_key_exists('require_tls', $input)) {
+            $existing['require_tls'] = $this->coerceBool($input['require_tls']);
+        } elseif (! array_key_exists('require_tls', $existing)) {
+            $existing['require_tls'] = true;
+        }
+
         $this->config->put($existing);
+    }
+
+    private function coerceBool(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_string($value)) {
+            $normalized = strtolower(trim($value));
+            if (in_array($normalized, ['0', 'false', 'off', 'no'], true)) {
+                return false;
+            }
+            if (in_array($normalized, ['1', 'true', 'on', 'yes'], true)) {
+                return true;
+            }
+        }
+
+        return (bool) $value;
     }
 }

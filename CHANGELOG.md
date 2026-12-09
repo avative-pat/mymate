@@ -20,14 +20,18 @@ of commit subjects.
   poll, discovery, route, or nav work. Example packages for developers/tests live in
   `examples/plugins/` and are never auto-loaded. Active plugins may contribute credential types,
   custom device types (`ContributesDeviceTypes` — validated on devices/scopes/outages and shown in
-  pickers/badges only while active; stored values survive deactivate with a degraded label), and
-  prebuilt frontend assets (`frontend/` in the zip) that core loads only while active — settings
-  pages, routes, and device panels via `MyMatePlugins.register`.
+  pickers/badges only while active; stored values survive deactivate with a degraded label),
+  DeviceDown alert signals (`ContributesDeviceDownSignals`), and ship prebuilt frontend assets
+  (`frontend/` in the zip) that core loads only while active — settings pages, routes, and device
+  panels via `MyMatePlugins.register`.
 - Optional **Calix SMx** example plugin (`examples/plugins/calix-smx`): install the zip under
   Settings → Plugins, activate it, then configure HTTPS Basic-auth settings (plugin-owned UI) and test with
   `GET /rest/v1/config/version` (verified TLS only). When active it syncs OLTs/ONTs into Discovery
   (`source=smx`, `plugin_external_links`) for review — never auto-add; promote creates ping-only
-  devices with MyMate device types `olt` / `ont` (plugin-contributed). Alarms are not in this release.
+  devices with MyMate device types `olt` / `ont` (plugin-contributed). Standing alarms are polled from
+  `GET /fault/alarm` (plus `GET /fault/alarm-count` / `PUT /fault/{device-name}/alarm`) onto the Calix
+  device panel and existing DeviceDown alert policies via a plugin DeviceDown signal hook (ping status
+  is left alone; inactive plugins stay silent).
 - Map notes can link to more places. `tel:` numbers work everywhere, including the public
   wallboard. Notes can also open `vnc://`, `sftp://` and `scp://` sessions (alongside the
   existing `ssh://`), AnyDesk (`anydesk:`), TeamViewer (`teamviewer10:`, `tvcontrol1:`) and

@@ -47,7 +47,7 @@ class ReadNeighbors
             return match ($device->poll_method) {
                 PollMethod::Snmp => $this->fromSnmp($device),
                 PollMethod::RouterOs => $this->fromRouterOs($device),
-                PollMethod::None => new NeighborTables,
+                PollMethod::None, PollMethod::Smx => new NeighborTables,
             };
         } catch (Throwable $e) {
             return new NeighborTables(errors: ['read' => $e->getMessage()]);

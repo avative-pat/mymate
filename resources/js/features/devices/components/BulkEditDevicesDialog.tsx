@@ -19,6 +19,7 @@ const POLL_METHODS: { value: PollMethod; label: string }[] = [
     { value: 'snmp', label: 'SNMP' },
     { value: 'routeros', label: 'RouterOS API' },
     { value: 'none', label: 'Ping only (no throughput)' },
+    { value: 'smx', label: 'Calix SMx' },
 ];
 
 const field =
