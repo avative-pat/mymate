@@ -3,7 +3,8 @@ import { CaretDown, CaretRight, X } from '@phosphor-icons/react';
 import { useDebounced, useDeviceList, useDevicesByIds } from '../features/devices/api/getDevices';
 import { useMaps } from '../features/maps/api/maps';
 import { useScopePreview } from '../features/alerts/api/scopePreview';
-import { SCOPE_DEVICE_TYPES, toCombination } from '../lib/scope';
+import { toCombination } from '../lib/scope';
+import { useDeviceTypeOptions } from '../lib/deviceTypes';
 import type { AlertScope, DeviceType, NetworkMap, ScopeRule } from '../types';
 
 const RESULTS = 50;
@@ -70,6 +71,7 @@ export function ScopeEditor({ scope, onChange }: { scope: AlertScope; onChange: 
 
 /** Types, maps (with the sub-maps switch) and listed devices for one side. */
 function RuleEditor({ rule, maps, onChange, verb }: { rule: Rule; maps: NetworkMap[] | undefined; onChange: (p: Partial<Rule>) => void; verb: 'include' | 'exclude' }) {
+    const typeOptions = useDeviceTypeOptions();
     const toggleType = (t: DeviceType) =>
         onChange({ device_types: rule.device_types.includes(t) ? rule.device_types.filter((x) => x !== t) : [...rule.device_types, t] });
 
@@ -78,7 +80,7 @@ function RuleEditor({ rule, maps, onChange, verb }: { rule: Rule; maps: NetworkM
             <div className="space-y-1">
                 <p className={label}>Device types {verb === 'include' && <span className="normal-case tracking-normal text-white/25">- any of them</span>}</p>
                 <div className="flex flex-wrap gap-1">
-                    {SCOPE_DEVICE_TYPES.map((t) => {
+                    {typeOptions.map((t) => {
                         const on = rule.device_types.includes(t.value);
                         return (
                             <button

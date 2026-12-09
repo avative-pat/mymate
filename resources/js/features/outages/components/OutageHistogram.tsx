@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import { fmtStamp, fmtTick } from '../../device-page/lib/format';
-import type { DeviceType, OutageHistogram as Histogram, OutageHistogramGroup } from '../../../types';
+import type { OutageHistogram as Histogram, OutageHistogramGroup } from '../../../types';
 import type { OutageColourBy } from '../lib/outagePrefs';
 
 /**
@@ -21,7 +21,7 @@ import type { OutageColourBy } from '../lib/outagePrefs';
 // separation and contrast on both the dark and light surfaces.
 const PALETTE = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9'];
 const NEUTRAL = '#7b828c';
-const TYPE_COLOURS: Record<DeviceType, string> = {
+const TYPE_COLOURS: Record<string, string> = {
     router: PALETTE[0],
     switch: PALETTE[1],
     ap: PALETTE[2],
@@ -29,6 +29,13 @@ const TYPE_COLOURS: Record<DeviceType, string> = {
     internet: PALETTE[4],
     unknown: NEUTRAL,
 };
+
+function typeColour(type: string): string {
+    if (TYPE_COLOURS[type]) return TYPE_COLOURS[type];
+    let h = 0;
+    for (let i = 0; i < type.length; i++) h = (h * 31 + type.charCodeAt(i)) >>> 0;
+    return PALETTE[h % PALETTE.length];
+}
 
 // Map group key -> palette slot, kept for the life of the page so a map doesn't change colour
 // when another one drops out of the top groups.
@@ -109,7 +116,7 @@ export function OutageHistogram(p: OutageHistogramProps) {
         for (const g of groups) {
             if (g.key === 'other') out.set(g.key, `url(#${hatchId})`);
             else if (g.key === 'none') out.set(g.key, NEUTRAL);
-            else if (g.type) out.set(g.key, TYPE_COLOURS[g.type] ?? NEUTRAL);
+            else if (g.type) out.set(g.key, typeColour(g.type));
             else out.set(g.key, byMap.get(g.key) ?? NEUTRAL);
         }
         return out;

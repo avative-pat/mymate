@@ -20,7 +20,7 @@ class OutageResource extends JsonResource
             'device_ip' => $device?->mgmt_ip,
             // What the page's device icon (DeviceGlyph, as on the map) is drawn from: a custom icon
             // and tint if set, else the model's product photo, the vendor's mark or the type icon.
-            'device_type' => $device?->device_type?->value ?? 'unknown',
+            'device_type' => (string) ($device?->device_type ?? 'unknown'),
             'device_vendor' => $device?->vendor,
             'device_model' => $device?->model,
             'device_icon' => $device?->icon,

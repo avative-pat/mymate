@@ -79,7 +79,7 @@ class CaptureDeviceFacts
         // Only set the type when we detected a real one and the device is still unknown.
         if ($detectedType !== null
             && $detectedType !== DeviceType::Unknown->value
-            && ($device->device_type ?? DeviceType::Unknown) === DeviceType::Unknown) {
+            && ($device->device_type ?? DeviceType::Unknown->value) === DeviceType::Unknown->value) {
             $facts['device_type'] = $detectedType;
         }
 

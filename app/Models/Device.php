@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\BackupStatus;
 use App\Enums\DeviceStatus;
-use App\Enums\DeviceType;
 use App\Enums\PollMethod;
 use App\Enums\UpgradeStatus;
 use App\Support\Visibility;
@@ -48,7 +47,8 @@ class Device extends Model
         'poll_method' => PollMethod::class,
         'status' => DeviceStatus::class,
         'monitored' => 'boolean',
-        'device_type' => DeviceType::class,
+        // Plain string so active plugins can contribute types beyond DeviceType; core values
+        // still match the enum. Invalid/legacy values stay readable when a plugin is removed.
         'upgrade_status' => UpgradeStatus::class,
         'last_change' => 'datetime',
         'map_x' => 'float',

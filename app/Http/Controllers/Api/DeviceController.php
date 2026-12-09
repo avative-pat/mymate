@@ -11,7 +11,6 @@ use App\Actions\Devices\UpgradePreflight;
 use App\Actions\Devices\UseSnmpLocation;
 use App\Actions\Upgrade\RecordUpgradeStatus;
 use App\Enums\DeviceStatus;
-use App\Enums\DeviceType;
 use App\Enums\PollMethod;
 use App\Enums\UpgradeStatus;
 use App\Http\Controllers\Controller;
@@ -69,7 +68,7 @@ class DeviceController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
             'q' => ['sometimes', 'nullable', 'string', 'max:200'],
             'status' => ['sometimes', Rule::enum(DeviceStatus::class)],
-            'device_type' => ['sometimes', Rule::enum(DeviceType::class)],
+            'device_type' => ['sometimes', 'string', 'max:'.\App\Support\DeviceTypes::MAX_LEN, Rule::in(\App\Support\DeviceTypes::filterable())],
             'poll_method' => ['sometimes', Rule::enum(PollMethod::class)],
             'os_version' => ['sometimes', 'string', 'max:64'],
             'monitored' => ['sometimes', 'boolean'],

@@ -1,15 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CaretDown } from '@phosphor-icons/react';
-import { DEVICE_TYPE_OPTIONS } from '../lib/outagePrefs';
+import { resolveDeviceTypeMeta, useDeviceTypeOptions } from '../../../lib/deviceTypes';
 import type { DeviceType } from '../../../types';
 
 /**
  * Multi-select of device types for the Outages page. None ticked means every type (the same
- * as all of them), so the button reads "Any type" then.
+ * as all of them), so the button reads "Any type" then. Plugin types appear while their plugin
+ * is active; a selected inactive-plugin type stays listed with a degraded label.
  */
 export function DeviceTypeFilter({ value, onChange, className = '' }: { value: DeviceType[]; onChange: (v: DeviceType[]) => void; className?: string }) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    const options = useDeviceTypeOptions();
+    const allOptions = useMemo(() => {
+        const seen = new Set(options.map((o) => o.value));
+        const extras = value
+            .filter((t) => !seen.has(t))
+            .map((t) => resolveDeviceTypeMeta(t, options));
+        return [...options, ...extras];
+    }, [options, value]);
 
     useEffect(() => {
         if (!open) return;
@@ -27,9 +36,9 @@ export function DeviceTypeFilter({ value, onChange, className = '' }: { value: D
         };
     }, [open]);
 
-    const chosen = DEVICE_TYPE_OPTIONS.filter((o) => value.includes(o.value));
+    const chosen = allOptions.filter((o) => value.includes(o.value));
     const label =
-        chosen.length === 0 || chosen.length === DEVICE_TYPE_OPTIONS.length
+        chosen.length === 0 || chosen.length === allOptions.length
             ? 'Any type'
             : chosen.length <= 2
               ? chosen.map((o) => o.label).join(', ')
@@ -52,7 +61,7 @@ export function DeviceTypeFilter({ value, onChange, className = '' }: { value: D
             </button>
             {open && (
                 <div role="listbox" aria-multiselectable className="absolute right-0 z-20 mt-1 w-44 rounded-lg bg-surface-2 p-1 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
-                    {DEVICE_TYPE_OPTIONS.map((o) => (
+                    {allOptions.map((o) => (
                         <label key={o.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-white/75 hover:bg-white/[0.05]">
                             <input type="checkbox" checked={value.includes(o.value)} onChange={() => toggle(o.value)} className="accent-emerald-500" />
                             {o.label}

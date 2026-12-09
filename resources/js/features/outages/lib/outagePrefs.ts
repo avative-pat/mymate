@@ -1,4 +1,5 @@
 import type { DeviceType, OutageRange } from '../../../types';
+import { CORE_DEVICE_TYPE_OPTIONS } from '../../../lib/deviceTypes';
 
 /**
  * The Outages page's last-used filters, and its settings (the gear: what Clear resets to and the
@@ -35,14 +36,11 @@ export const OUTAGE_RANGES: { value: OutageRange; label: string }[] = [
     { value: '6mo', label: 'Last 6 months' },
 ];
 
-export const DEVICE_TYPE_OPTIONS: { value: DeviceType; label: string }[] = [
-    { value: 'router', label: 'Router' },
-    { value: 'switch', label: 'Switch' },
-    { value: 'ap', label: 'Access point' },
-    { value: 'server', label: 'Server' },
-    { value: 'internet', label: 'Internet' },
-    { value: 'unknown', label: 'Unknown' },
-];
+/** Core-only list; UI pickers should prefer useDeviceTypeOptions() for plugin types. */
+export const DEVICE_TYPE_OPTIONS: { value: DeviceType; label: string }[] = CORE_DEVICE_TYPE_OPTIONS.map((o) => ({
+    value: o.value,
+    label: o.label,
+}));
 
 /** "Hide short outages": resolved outages shorter than this many minutes. */
 export const MIN_DURATION_OPTIONS = [1, 5, 10, 15, 30];
@@ -75,7 +73,7 @@ export const BUILT_IN_FILTERS: OutageFilters = {
 /** The filter fields of a stored object, each checked, anything missing or odd taken from `fallback`. */
 function readFilters(raw: Partial<Record<string, unknown>>, fallback: OutageFilters): OutageFilters {
     const types = Array.isArray(raw.deviceTypes)
-        ? DEVICE_TYPE_OPTIONS.map((o) => o.value).filter((t) => (raw.deviceTypes as unknown[]).includes(t))
+        ? (raw.deviceTypes as unknown[]).filter((t): t is DeviceType => typeof t === 'string' && t.length > 0)
         : fallback.deviceTypes;
     return {
         state: raw.state === 'open' || raw.state === 'closed' || raw.state === 'all' ? raw.state : fallback.state,

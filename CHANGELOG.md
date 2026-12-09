@@ -18,7 +18,11 @@ of commit subjects.
   then activate or deactivate it. Bundles use `plugin.json` + `bootstrap.php` under
   `storage/app/plugins/{id}`; only active installs are loaded. Inactive or missing plugins do no
   poll, discovery, route, or nav work. Example packages for developers/tests live in
-  `examples/plugins/` and are never auto-loaded. Active plugins may also contribute credential types and ship prebuilt frontend assets (`frontend/` in the zip) that core loads only while active — settings pages, routes, and device panels via `MyMatePlugins.register`.
+  `examples/plugins/` and are never auto-loaded. Active plugins may contribute credential types,
+  custom device types (`ContributesDeviceTypes` — validated on devices/scopes/outages and shown in
+  pickers/badges only while active; stored values survive deactivate with a degraded label), and
+  prebuilt frontend assets (`frontend/` in the zip) that core loads only while active — settings
+  pages, routes, and device panels via `MyMatePlugins.register`.
 - Optional **Calix SMx** example plugin (`examples/plugins/calix-smx`): install the zip under
   Settings → Plugins, activate it, then configure HTTPS Basic-auth settings (plugin-owned UI) and test with
   `GET /rest/v1/config/version` (verified TLS only). Inventory sync and alarms are not in this

@@ -30,6 +30,7 @@ import { DeviceTypeFilter } from './DeviceTypeFilter';
 import { OutageHistogram } from './OutageHistogram';
 import { OutageSettingsPanel } from './OutageSettingsPanel';
 import type { DeviceType, NetworkMap, Outage, OutageHistogramGroup, OutageRange } from '../../../types';
+import { useDeviceTypeOptions } from '../../../lib/deviceTypes';
 
 function fmtDuration(s: number | null): string {
     if (s === null) return '-';
@@ -80,13 +81,13 @@ function causeLabel(cause: string | null): { text: string; title?: string } {
 }
 
 /** "last 24 hours, any map, any type, short outages shown, all outages" - for Clear's tooltip. */
-function describeFilters(f: OutageFilters, maps: NetworkMap[] | undefined): string {
-    const types = DEVICE_TYPE_OPTIONS.filter((o) => f.deviceTypes.includes(o.value)).map((o) => o.label.toLowerCase());
+function describeFilters(f: OutageFilters, maps: NetworkMap[] | undefined, typeCount: number): string {
+    const types = f.deviceTypes.map((t) => DEVICE_TYPE_OPTIONS.find((o) => o.value === t)?.label.toLowerCase() ?? String(t).replace(/[-_]/g, ' '));
     const map = f.mapId !== null ? maps?.find((m) => m.id === f.mapId)?.name : undefined;
     return [
         (OUTAGE_RANGES.find((r) => r.value === f.range)?.label ?? f.range).toLowerCase(),
         f.mapId === null ? 'any map' : `${map ?? 'a map'}${f.submaps ? ' and its sub-maps' : ''}`,
-        types.length === 0 || types.length === DEVICE_TYPE_OPTIONS.length ? 'any type' : types.join(' / '),
+        types.length === 0 || types.length === typeCount ? 'any type' : types.join(' / '),
         f.minDuration > 0 ? `hide under ${f.minDuration / 60} min` : 'short outages shown',
         f.state === 'all' ? 'all outages' : f.state === 'open' ? 'ongoing outages' : 'resolved outages',
     ].join(', ');
@@ -112,6 +113,7 @@ function windowLabel(w: { start: string; end: string }): string {
 }
 
 export function OutagesView() {
+    const typeOptions = useDeviceTypeOptions();
     // Filters, the range and the histogram's layout are remembered in this browser, like the
     // Devices page filters. The bar the list is narrowed to isn't - it belongs to this visit.
     // The gear's settings (what Clear resets to, the columns) - also kept in this browser. A first
@@ -355,12 +357,12 @@ export function OutagesView() {
             : {};
 
     const mapName = mapId !== null ? maps?.find((m) => m.id === mapId)?.name : undefined;
-    const typeNames = DEVICE_TYPE_OPTIONS.filter((o) => deviceTypes.includes(o.value)).map((o) => o.label.toLowerCase());
+    const typeNames = deviceTypes.map((t) => typeOptions.find((o) => o.value === t)?.label.toLowerCase() ?? String(t).replace(/[-_]/g, ' '));
     const emptyNote = [
         filter !== 'all' ? (filter === 'open' ? 'ongoing' : 'resolved') : null,
         bar ? `started ${windowLabel(bar)}` : rangeLabel.toLowerCase(),
         mapName ? `on ${mapName}${hasSubmaps && submaps ? ' or its sub-maps' : ''}` : null,
-        typeNames.length > 0 && typeNames.length < DEVICE_TYPE_OPTIONS.length ? typeNames.join(' / ') : null,
+        typeNames.length > 0 && typeNames.length < typeOptions.length ? typeNames.join(' / ') : null,
         minDuration > 0 ? `${minDuration / 60} min or longer` : null,
     ]
         .filter(Boolean)
@@ -435,7 +437,7 @@ export function OutagesView() {
                             // Styled as a selected option: it only shows while filters are on.
                             <button
                                 onClick={clearFilters}
-                                title={`Back to ${describeFilters(defaults, maps)}`}
+                                title={`Back to ${describeFilters(defaults, maps, typeOptions.length)}`}
                                 className={`${pill(true)} hover:bg-white/15`}
                             >
                                 Clear

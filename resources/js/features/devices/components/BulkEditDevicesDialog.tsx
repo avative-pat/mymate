@@ -10,18 +10,11 @@ import { DevicePicker, type PickedDevice } from '../../../components/DevicePicke
 import { DeviceIconPicker } from './DeviceIconPicker';
 import { pushToast } from '../../../lib/toast';
 import type { Device, DeviceType, PollMethod } from '../../../types';
+import { useDeviceTypeOptions } from '../../../lib/deviceTypes';
 
 const KEEP = 'keep';
 type Keep = typeof KEEP;
 
-const DEVICE_TYPES: { value: DeviceType; label: string }[] = [
-    { value: 'unknown', label: 'Auto-detect type' },
-    { value: 'router', label: 'Router' },
-    { value: 'switch', label: 'Switch' },
-    { value: 'ap', label: 'Access point' },
-    { value: 'server', label: 'Server' },
-    { value: 'internet', label: 'Internet / upstream' },
-];
 const POLL_METHODS: { value: PollMethod; label: string }[] = [
     { value: 'snmp', label: 'SNMP' },
     { value: 'routeros', label: 'RouterOS API' },
@@ -41,6 +34,7 @@ const MAX_ERRORS_SHOWN = 12;
  * the change, nothing is saved and each problem is listed here by device.
  */
 export function BulkEditDevicesDialog({ deviceIds, onClose, onSaved }: { deviceIds: number[]; onClose: () => void; onSaved?: () => void }) {
+    const DEVICE_TYPES = useDeviceTypeOptions();
     const bulk = useBulkUpdateDevices();
     const { data: devices } = useDevicesByIds(deviceIds, 'full');
     const { data: credentials } = useCredentials();
@@ -179,7 +173,11 @@ export function BulkEditDevicesDialog({ deviceIds, onClose, onSaved }: { deviceI
                         <Row title="Type" current={summarize(devices, count, (d) => d.device_type, (t) => DEVICE_TYPES.find((x) => x.value === t)?.label ?? t)} changed={deviceType !== KEEP}>
                             <select value={deviceType} onChange={(e) => setDeviceType(e.target.value as Keep | DeviceType)} className={field}>
                                 <option value={KEEP}>Leave as is</option>
-                                {DEVICE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                                {DEVICE_TYPES.map((t) => (
+                                    <option key={t.value} value={t.value}>
+                                        {t.value === 'unknown' ? 'Auto-detect type' : t.value === 'internet' ? 'Internet / upstream' : t.label}
+                                    </option>
+                                ))}
                             </select>
                         </Row>
 
