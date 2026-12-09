@@ -25,10 +25,11 @@ import { showOnMap } from '../../device-page/lib/location';
 import { apiClient } from '../../../lib/apiClient';
 import { displayName } from '../../../lib/deviceName';
 import { useQueryClient } from '@tanstack/react-query';
+import { CORE_DEVICE_TYPE_OPTIONS, useDeviceTypeOptions } from '../../../lib/deviceTypes';
 
 type PendingUpgrade = { ids: number[]; willUpgrade: UpgradePlanRow[]; skipped: UpgradePlanRow[] };
 
-const DEVICE_TYPES: Device['device_type'][] = ['router', 'switch', 'ap', 'server', 'internet', 'unknown'];
+const CORE_DEVICE_TYPES = CORE_DEVICE_TYPE_OPTIONS.map((o) => o.value);
 const PAGE_SIZE = 50;
 const SORTS: { value: NonNullable<DeviceListParams['sort']>; label: string }[] = [
     { value: 'name', label: 'Name A-Z' },
@@ -45,6 +46,7 @@ const selectCls = 'rounded-lg bg-white/[0.04] px-2 py-1.5 text-xs text-white rin
 
 /** Full-page device management - add form on the left, the device list on the right. */
 export function DevicesView() {
+    const DEVICE_TYPES = useDeviceTypeOptions().map((o) => o.value);
     const isAdmin = useIsAdmin();
     const del = useDeleteDevice();
     const unplace = useUnplaceDevice();
@@ -70,7 +72,7 @@ export function DevicesView() {
     // Search, filters, sort and paging all happen on the server (GitHub #22) - the list only ever
     // holds one page, so it stays quick at 25k devices. They start from what this browser last
     // had (listPrefs) so opening a device and coming back, or reloading, keeps the same list.
-    const [saved] = useState(() => loadListPrefs(SORTS.map((s) => s.value), DEVICE_TYPES));
+    const [saved] = useState(() => loadListPrefs(SORTS.map((s) => s.value), CORE_DEVICE_TYPES));
     const [query, setQuery] = useState(saved.query);
     const [statusFilter, setStatusFilter] = useState(saved.status);
     const [typeFilter, setTypeFilter] = useState(saved.type);

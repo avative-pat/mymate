@@ -5,6 +5,7 @@ namespace App\Plugins;
 use App\Models\InstalledPlugin;
 use App\Plugins\Contracts\ContributesCredentials;
 use App\Plugins\Contracts\ContributesDeviceDownSignals;
+use App\Plugins\Contracts\ContributesDeviceTypes;
 use App\Plugins\Contracts\ContributesLoopTicks;
 use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
@@ -141,6 +142,36 @@ class PluginManager
                     'label' => (string) $type['label'],
                     'plugin' => $plugin->id(),
                 ];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return list<array{type: string, label: string, abbr?: string, plugin: string}>
+     */
+    public function deviceTypes(): array
+    {
+        $out = [];
+        foreach ($this->activePlugins() as $plugin) {
+            if (! $plugin instanceof ContributesDeviceTypes) {
+                continue;
+            }
+            try {
+                foreach ($plugin->deviceTypes() as $type) {
+                    $out[] = [
+                        'type' => (string) ($type['type'] ?? ''),
+                        'label' => (string) ($type['label'] ?? ''),
+                        'abbr' => isset($type['abbr']) ? (string) $type['abbr'] : null,
+                        'plugin' => $plugin->id(),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                EngineLog::warning('plugin: deviceTypes failed', [
+                    'plugin' => $plugin->id(),
+                    'error' => $e->getMessage(),
+                ]);
             }
         }
 

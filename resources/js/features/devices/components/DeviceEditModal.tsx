@@ -9,15 +9,7 @@ import { DevicePicker, type PickedDevice } from '../../../components/DevicePicke
 import { useGeocode, useMapConfig } from '../../geo/api/geo';
 import { pushToast } from '../../../lib/toast';
 import type { Device, DeviceType, PollMethod } from '../../../types';
-
-const DEVICE_TYPES: { value: DeviceType; label: string }[] = [
-    { value: 'unknown', label: 'Auto-detect type' },
-    { value: 'router', label: 'Router' },
-    { value: 'switch', label: 'Switch' },
-    { value: 'ap', label: 'Access point' },
-    { value: 'server', label: 'Server' },
-    { value: 'internet', label: 'Internet / upstream' },
-];
+import { useDeviceTypeOptions } from '../../../lib/deviceTypes';
 
 const field =
     'w-full rounded-xl bg-white/[0.03] px-3 py-2 text-sm text-white ring-1 ring-white/10 outline-none ' +
@@ -28,6 +20,7 @@ const label = 'block text-[11px] font-medium uppercase tracking-wide text-white/
 /** Full device edit form in a modal - every field in one place, incl. the monitored
  *  (enable/disable) toggle that pauses/resumes throughput + metrics polling. */
 export function DeviceEditModal({ device, onClose }: { device: Device; onClose: () => void }) {
+    const DEVICE_TYPES = useDeviceTypeOptions();
     const update = useUpdateDevice();
     const { data: credentials } = useCredentials();
 
@@ -154,7 +147,9 @@ export function DeviceEditModal({ device, onClose }: { device: Device; onClose: 
                             <span className={label}>Type</span>
                             <select value={deviceType} onChange={(e) => setDeviceType(e.target.value as DeviceType)} className={field}>
                                 {DEVICE_TYPES.map((t) => (
-                                    <option key={t.value} value={t.value}>{t.label}</option>
+                                    <option key={t.value} value={t.value}>
+                                        {t.value === 'unknown' ? 'Auto-detect type' : t.value === 'internet' ? 'Internet / upstream' : t.label}
+                                    </option>
                                 ))}
                             </select>
                         </label>

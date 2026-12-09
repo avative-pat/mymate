@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Enums\DeviceType;
 use App\Models\Device;
 use App\Models\DeviceMapPosition;
 use App\Models\Map;
@@ -244,10 +243,15 @@ class DeviceScope
     private static function side(mixed $raw): array
     {
         $raw = is_array($raw) ? $raw : [];
-        $known = array_map(static fn (DeviceType $t): string => $t->value, DeviceType::cases());
+        // Active plugin types + core + any type still stored on a device (so a scope that named
+        // `olt` keeps matching after the plugin is deactivated). Junk like `toaster` is dropped.
+        $keep = array_flip(\App\Support\DeviceTypes::filterable());
         $types = array_values(array_unique(array_filter(
-            array_map('strval', array_filter((array) ($raw['device_types'] ?? []), 'is_scalar')),
-            static fn (string $t): bool => in_array($t, $known, true),
+            array_map(
+                static fn ($t): string => \App\Support\DeviceTypes::normalize((string) $t),
+                array_filter((array) ($raw['device_types'] ?? []), 'is_scalar'),
+            ),
+            static fn (string $t): bool => isset($keep[$t]),
         )));
         sort($types);
 

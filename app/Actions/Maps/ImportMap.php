@@ -2,7 +2,6 @@
 
 namespace App\Actions\Maps;
 
-use App\Enums\DeviceType;
 use App\Enums\PollMethod;
 use App\Models\Device;
 use App\Models\DeviceMapPosition;
@@ -39,7 +38,7 @@ class ImportMap
                 $name = (string) ($d['name'] ?? ($ip !== '' ? $ip : 'Static object'));
                 $attrs = [
                     'name' => $name,
-                    'device_type' => DeviceType::tryFrom((string) ($d['device_type'] ?? '')) ?? DeviceType::Unknown,
+                    'device_type' => \App\Support\DeviceTypes::coerceStored((string) ($d['device_type'] ?? '')),
                     'poll_method' => PollMethod::tryFrom((string) ($d['poll_method'] ?? '')) ?? PollMethod::None,
                     'icon' => $d['icon'] ?? null,
                     'icon_color' => $d['icon_color'] ?? null,

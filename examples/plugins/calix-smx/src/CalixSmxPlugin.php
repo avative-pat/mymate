@@ -4,6 +4,7 @@ namespace Examples\CalixSmx;
 
 use App\Plugins\Contracts\ContributesCredentials;
 use App\Plugins\Contracts\ContributesDeviceDownSignals;
+use App\Plugins\Contracts\ContributesDeviceTypes;
 use App\Plugins\Contracts\ContributesLoopTicks;
 use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
@@ -16,7 +17,7 @@ use App\Support\EngineLog;
  * Phase 2: inventory sync into DiscoveryCandidate (never auto-promote).
  * Phase 3: standing-alarm poll onto DeviceDown policies + device panel.
  */
-class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesUi, ContributesSettings, ContributesLoopTicks, ContributesDeviceDownSignals
+class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDeviceTypes, ContributesUi, ContributesSettings, ContributesLoopTicks, ContributesDeviceDownSignals
 {
     public const ID = 'calix-smx';
 
@@ -49,6 +50,14 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesUi, C
     {
         return [
             ['type' => 'smx', 'label' => 'Calix SMx API'],
+        ];
+    }
+
+    public function deviceTypes(): array
+    {
+        return [
+            ['type' => 'olt', 'label' => 'OLT', 'abbr' => 'OLT'],
+            ['type' => 'ont', 'label' => 'ONT', 'abbr' => 'ONT'],
         ];
     }
 

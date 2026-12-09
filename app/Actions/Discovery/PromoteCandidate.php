@@ -216,9 +216,12 @@ class PromoteCandidate
             ->where('discovery_candidate_id', $candidate->id)
             ->first();
 
+        $smxType = $this->smxDeviceType($link);
+
         if ($link !== null && $link->device_id !== null) {
             $device = Device::withoutGlobalScope('visibility')->find($link->device_id);
             if ($device !== null) {
+                $this->applySmxDeviceType($device, $smxType);
                 $candidate->update(['status' => DiscoveryStatus::Approved]);
 
                 return $device;
@@ -236,9 +239,12 @@ class PromoteCandidate
                 'mgmt_ip' => $candidate->ip,
                 'poll_method' => PollMethod::None,
                 'model' => $candidate->board,
+                'device_type' => $smxType ?? 'unknown',
                 'place_on_map' => false,
             ]);
             $this->place($device, $candidate, $placement);
+        } else {
+            $this->applySmxDeviceType($device, $smxType);
         }
 
         if ($link !== null) {
@@ -251,5 +257,41 @@ class PromoteCandidate
         $candidate->update(['status' => DiscoveryStatus::Approved]);
 
         return $device;
+    }
+
+    private function smxDeviceType(?\App\Models\PluginExternalLink $link): ?string
+    {
+        if ($link === null) {
+            return null;
+        }
+        $kind = strtolower(trim((string) ($link->kind ?? '')));
+        if ($kind === 'olt' || $kind === 'ont') {
+            return $kind;
+        }
+        $ext = (string) $link->external_id;
+        if (str_starts_with($ext, 'olt:')) {
+            return 'olt';
+        }
+        if (str_starts_with($ext, 'ont:')) {
+            return 'ont';
+        }
+
+        return null;
+    }
+
+    private function applySmxDeviceType(Device $device, ?string $smxType): void
+    {
+        if ($smxType === null) {
+            return;
+        }
+        $current = (string) ($device->device_type ?? 'unknown');
+        if ($current === $smxType) {
+            return;
+        }
+        // Only overwrite auto/unknown — keep an operator's manual core type.
+        if ($current !== '' && $current !== 'unknown') {
+            return;
+        }
+        $device->forceFill(['device_type' => $smxType])->save();
     }
 }

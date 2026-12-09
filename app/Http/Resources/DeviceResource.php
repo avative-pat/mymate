@@ -51,7 +51,7 @@ class DeviceResource extends JsonResource
             'routeros_credential_id' => $this->routeros_credential_id,
             'agent_id' => $this->agent_id,
             // NOC-console metadata.
-            'device_type' => $this->device_type?->value ?? 'unknown',
+            'device_type' => (string) ($this->device_type ?? 'unknown'),
             'icon' => $this->icon,
             'icon_color' => $this->icon_color,
             'parent_device_id' => $this->parent_device_id,

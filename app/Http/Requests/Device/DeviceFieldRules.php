@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests\Device;
 
-use App\Enums\DeviceType;
 use App\Enums\PollMethod;
 use App\Models\ImageAsset;
 use App\Rules\ManageableIp;
 use App\Rules\NotADeviceDescendant;
+use App\Support\DeviceTypes;
 use Illuminate\Validation\Rule;
 
 /**
@@ -57,7 +57,7 @@ class DeviceFieldRules
             // Site assignment through the editor. Setting it marks the source manual so a
             // re-import or nearest-site pass never moves it (see UpdateDevice).
             'site_id' => ['sometimes', 'nullable', 'integer', 'exists:sites,id'],
-            'device_type' => ['sometimes', Rule::enum(DeviceType::class)],
+            'device_type' => ['sometimes', 'string', 'max:'.DeviceTypes::MAX_LEN, Rule::in(DeviceTypes::allowed())],
             // Icon override: a named glyph key + a hex colour (both nullable = auto).
             'icon' => ['sometimes', 'nullable', 'string', 'max:40', function (string $attr, mixed $value, \Closure $fail): void {
                 // "img:<id>" points at an image in the library (GitHub #53) - it has to be there.

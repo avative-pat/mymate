@@ -5,15 +5,7 @@ import { useAgents } from '../../settings/api/agents';
 import { useCredentials } from '../../settings/api/credentials';
 import { useIsAdmin } from '../../auth/api/auth';
 import type { DeviceType, PollMethod } from '../../../types';
-
-const DEVICE_TYPES: { value: DeviceType; label: string }[] = [
-    { value: 'unknown', label: 'Auto-detect type' },
-    { value: 'router', label: 'Router' },
-    { value: 'switch', label: 'Switch' },
-    { value: 'ap', label: 'Access point' },
-    { value: 'server', label: 'Server' },
-    { value: 'internet', label: 'Internet / upstream' },
-];
+import { useDeviceTypeOptions } from '../../../lib/deviceTypes';
 
 const field =
     'w-full rounded-xl bg-white/[0.03] px-3 py-2 text-sm text-white ring-1 ring-white/10 outline-none ' +
@@ -21,6 +13,7 @@ const field =
     'transition duration-300 ease-fluid placeholder:text-white/30 [color-scheme:dark] focus:bg-white/[0.05] focus:ring-2 focus:ring-emerald-400/60';
 
 export function DeviceForm() {
+    const DEVICE_TYPES = useDeviceTypeOptions();
     const isAdmin = useIsAdmin();
     const create = useCreateDevice();
     const { data: agents } = useAgents();
@@ -95,7 +88,7 @@ export function DeviceForm() {
             <select value={deviceType} onChange={(e) => setDeviceType(e.target.value as DeviceType)} className={field}>
                 {DEVICE_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
-                        {t.label}
+                        {t.value === 'unknown' ? 'Auto-detect type' : t.value === 'internet' ? 'Internet / upstream' : t.label}
                     </option>
                 ))}
             </select>
