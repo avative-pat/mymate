@@ -1,0 +1,64 @@
+.calix-smx-panel,
+.calix-smx-settings {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.calix-smx-settings label {
+  display: block;
+  margin-bottom: 10px;
+}
+.calix-smx-settings .lbl {
+  display: block;
+  margin-bottom: 4px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+}
+.calix-smx-settings input {
+  width: 100%;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  padding: 8px 12px;
+  outline: none;
+}
+.calix-smx-settings .row {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.calix-smx-settings button {
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.75);
+}
+.calix-smx-settings button.primary {
+  background: #10b981;
+  border-color: transparent;
+  color: #022c22;
+}
+.calix-smx-settings .msg {
+  margin-top: 10px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+}
+.calix-smx-settings .msg.ok { color: #6ee7b7; }
+.calix-smx-settings .msg.err { color: #fda4af; }
+.calix-smx-panel dl {
+  display: grid;
+  gap: 4px;
+}
+.calix-smx-panel .kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.calix-smx-panel dt { color: rgba(255, 255, 255, 0.45); }
+.calix-smx-panel dd { font-family: ui-monospace, monospace; color: rgba(255, 255, 255, 0.75); }

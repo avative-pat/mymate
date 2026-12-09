@@ -23,6 +23,10 @@ of commit subjects.
   pickers/badges only while active; stored values survive deactivate with a degraded label), and
   prebuilt frontend assets (`frontend/` in the zip) that core loads only while active — settings
   pages, routes, and device panels via `MyMatePlugins.register`.
+- Optional **Calix SMx** example plugin (`examples/plugins/calix-smx`): install the zip under
+  Settings → Plugins, activate it, then configure HTTPS Basic-auth settings (plugin-owned UI) and test with
+  `GET /rest/v1/config/version` (verified TLS only). Inventory sync and alarms are not in this
+  release.
 - Map notes can link to more places. `tel:` numbers work everywhere, including the public
   wallboard. Notes can also open `vnc://`, `sftp://` and `scp://` sessions (alongside the
   existing `ssh://`), AnyDesk (`anydesk:`), TeamViewer (`teamviewer10:`, `tvcontrol1:`) and

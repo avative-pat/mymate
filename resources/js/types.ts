@@ -303,7 +303,7 @@ export interface EngineSetting {
 export interface Credential {
     id: number;
     name: string;
-    type: 'snmp' | 'routeros' | 'ssh';
+    type: string;
     api_port: number;
     has_secret: boolean;
     has_private_key: boolean;
@@ -974,7 +974,7 @@ export interface DiscoveryCandidate {
     detected_method: PollMethod | null;
     matched_credential_id: number | null;
     // Every credential that authenticated against the host (poll + SSH), for tags in the queue.
-    matched_credentials: { id: number; name: string; type: 'snmp' | 'routeros' | 'ssh' }[];
+    matched_credentials: { id: number; name: string; type: string }[];
     // 'cmr' = paired with the CMR controller (no credential needed); mac/board/os come from it.
     source: 'scan' | 'cmr';
     mac: string | null;
