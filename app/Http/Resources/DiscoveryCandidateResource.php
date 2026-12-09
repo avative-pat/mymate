@@ -28,7 +28,7 @@ class DiscoveryCandidateResource extends JsonResource
             'matched_credential_id' => $this->matched_credential_id,
             // Every credential that authenticated (SNMP + RouterOS + SSH), for tags in the queue.
             'matched_credentials' => $this->matchedCredentials(),
-            // scan | cmr. A CMR candidate paired with the controller; mac/board/os come from it.
+            // scan | cmr | smx. Plugin/CMR candidates carry vendor identity in mac/board/os / plugin_external_id.
             'source' => $this->source,
             'mac' => $this->mac,
             'board' => $this->board,

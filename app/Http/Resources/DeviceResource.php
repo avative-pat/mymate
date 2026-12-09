@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Models\PluginExternalLink;
+
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -117,6 +119,26 @@ class DeviceResource extends JsonResource
                 'first_seen' => $this->cmr_first_seen,
                 'last_seen' => $this->cmr_last_seen,
             ],
+            // Plugin inventory link (e.g. Calix SMx). Null when no plugin claims this device.
+            'smx' => $this->smxPayload(),
+        ];
+    }
+
+    /** @return array{kind: ?string, external_id: string, parent_external_id: ?string}|null */
+    private function smxPayload(): ?array
+    {
+        $link = PluginExternalLink::query()
+            ->where('plugin_id', 'calix-smx')
+            ->where('device_id', $this->id)
+            ->first();
+        if ($link === null) {
+            return null;
+        }
+
+        return [
+            'kind' => $link->kind,
+            'external_id' => $link->external_id,
+            'parent_external_id' => $link->parent_external_id,
         ];
     }
 }

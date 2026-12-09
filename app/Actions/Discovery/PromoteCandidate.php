@@ -46,6 +46,9 @@ class PromoteCandidate
             if ($candidate->isCmr()) {
                 return $this->promoteCmr($candidate);
             }
+            if ($candidate->isSmx()) {
+                return $this->promoteSmx($candidate, $placement);
+            }
 
             // Same poll scope as the candidate: an agent-found host is looked up (and created)
             // behind that agent, so a same-IP device at another site is left alone (GitHub #49).
@@ -199,5 +202,96 @@ class PromoteCandidate
         $candidate->update(['status' => DiscoveryStatus::Approved]);
 
         return $device;
+    }
+
+    /**
+     * A device offered by an installable plugin inventory sync (Calix SMx). Ping-only until the
+     * operator assigns a poll method; external id is kept on plugin_external_links.
+     *
+     * @param  array{map_id?: int|null, placement?: string|null, placement_fill?: string|null}  $placement
+     */
+    private function promoteSmx(DiscoveryCandidate $candidate, array $placement): Device
+    {
+        $link = \App\Models\PluginExternalLink::query()
+            ->where('discovery_candidate_id', $candidate->id)
+            ->first();
+
+        $smxType = $this->smxDeviceType($link);
+
+        if ($link !== null && $link->device_id !== null) {
+            $device = Device::withoutGlobalScope('visibility')->find($link->device_id);
+            if ($device !== null) {
+                $this->applySmxDeviceType($device, $smxType);
+                $candidate->update(['status' => DiscoveryStatus::Approved]);
+
+                return $device;
+            }
+        }
+
+        $device = Device::withoutGlobalScope('visibility')
+            ->inPollScope(null)
+            ->where('mgmt_ip', $candidate->ip)
+            ->first();
+
+        if ($device === null) {
+            $device = ($this->createDevice)([
+                'name' => $candidate->sysname ?: $candidate->ip,
+                'mgmt_ip' => $candidate->ip,
+                'poll_method' => PollMethod::None,
+                'model' => $candidate->board,
+                'device_type' => $smxType ?? 'unknown',
+                'place_on_map' => false,
+            ]);
+            $this->place($device, $candidate, $placement);
+        } else {
+            $this->applySmxDeviceType($device, $smxType);
+        }
+
+        if ($link !== null) {
+            $link->update([
+                'device_id' => $device->id,
+                'discovery_candidate_id' => $candidate->id,
+            ]);
+        }
+
+        $candidate->update(['status' => DiscoveryStatus::Approved]);
+
+        return $device;
+    }
+
+    private function smxDeviceType(?\App\Models\PluginExternalLink $link): ?string
+    {
+        if ($link === null) {
+            return null;
+        }
+        $kind = strtolower(trim((string) ($link->kind ?? '')));
+        if ($kind === 'olt' || $kind === 'ont') {
+            return $kind;
+        }
+        $ext = (string) $link->external_id;
+        if (str_starts_with($ext, 'olt:')) {
+            return 'olt';
+        }
+        if (str_starts_with($ext, 'ont:')) {
+            return 'ont';
+        }
+
+        return null;
+    }
+
+    private function applySmxDeviceType(Device $device, ?string $smxType): void
+    {
+        if ($smxType === null) {
+            return;
+        }
+        $current = (string) ($device->device_type ?? 'unknown');
+        if ($current === $smxType) {
+            return;
+        }
+        // Only overwrite auto/unknown — keep an operator's manual core type.
+        if ($current !== '' && $current !== 'unknown') {
+            return;
+        }
+        $device->forceFill(['device_type' => $smxType])->save();
     }
 }
