@@ -77,7 +77,7 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDevic
                 'type' => 'url',
                 'required' => true,
                 'placeholder' => 'https://smx.example.com:18443',
-                'help' => 'HTTPS origin or full /rest/v1 root. TLS is always verified.',
+                'help' => 'HTTPS origin or full /rest/v1 root.',
             ],
             [
                 'key' => 'username',
@@ -92,6 +92,13 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDevic
                 'type' => 'password',
                 'secret' => true,
                 'required' => true,
+            ],
+            [
+                'key' => 'require_tls',
+                'label' => 'Require verified TLS',
+                'type' => 'boolean',
+                'required' => false,
+                'help' => 'On by default. Turn off only for lab SMx with a weak or self-signed certificate. Affects this plugin’s SMx client only.',
             ],
         ];
     }

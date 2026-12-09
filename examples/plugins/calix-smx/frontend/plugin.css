@@ -23,6 +23,27 @@
   padding: 8px 12px;
   outline: none;
 }
+.calix-smx-settings label.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.calix-smx-settings label.toggle input {
+  width: auto;
+  margin: 0;
+}
+.calix-smx-settings label.toggle .lbl {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+}
+.calix-smx-settings .help {
+  margin: 0 0 10px;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 11px;
+  line-height: 1.4;
+}
 .calix-smx-settings .row {
   display: flex;
   gap: 10px;

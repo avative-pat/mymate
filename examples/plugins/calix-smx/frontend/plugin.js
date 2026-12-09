@@ -37,10 +37,12 @@
   function mountSettings(el) {
     el.className = 'calix-smx-settings';
     el.innerHTML =
-      '<p style="margin:0 0 12px;color:rgba(255,255,255,0.4);font-size:12px">HTTPS northbound API (verified TLS). Connection test uses GET /rest/v1/config/version.</p>' +
+      '<p style="margin:0 0 12px;color:rgba(255,255,255,0.4);font-size:12px">HTTPS northbound API. Connection test uses GET /rest/v1/config/version. Require verified TLS is on by default; turn it off only for lab SMx with a weak or self-signed cert.</p>' +
       '<label><span class="lbl">SMx base URL</span><input data-k="base_url" type="url" placeholder="https://smx.example.com:18443" autocomplete="off" /></label>' +
       '<label><span class="lbl">Username</span><input data-k="username" type="text" autocomplete="off" /></label>' +
       '<label><span class="lbl">Password</span><input data-k="password" type="password" autocomplete="off" /></label>' +
+      '<label class="toggle"><input data-k="require_tls" type="checkbox" checked /><span class="lbl">Require verified TLS</span></label>' +
+      '<p class="help">When off, this plugin skips certificate verification for SMx calls only. MyMate’s own HTTPS and other plugins are unchanged.</p>' +
       '<div class="row">' +
       '<button type="button" data-act="test">Test connection</button>' +
       '<button type="button" class="primary" data-act="save">Save settings</button>' +
@@ -64,11 +66,15 @@
       input('base_url').value = v.base_url || '';
       input('username').placeholder = v.username_set ? 'Leave blank to keep' : '';
       input('password').placeholder = v.password_set ? 'Leave blank to keep' : '';
+      input('require_tls').checked = v.require_tls !== false;
       if (v.configured) setMsg('Configured — test_path ' + (v.test_path || '/rest/v1/config/version'));
     });
 
     el.querySelector('[data-act="save"]').addEventListener('click', function () {
-      var settings = { base_url: input('base_url').value };
+      var settings = {
+        base_url: input('base_url').value,
+        require_tls: input('require_tls').checked,
+      };
       if (input('username').value !== '') settings.username = input('username').value;
       if (input('password').value !== '') settings.password = input('password').value;
       setMsg('Saving…');
@@ -77,10 +83,12 @@
           setMsg((r.json && r.json.message) || 'Save failed', 'err');
           return;
         }
+        var v = (r.json.data && r.json.data.values) || {};
         input('username').value = '';
         input('password').value = '';
         input('username').placeholder = 'Leave blank to keep';
         input('password').placeholder = 'Leave blank to keep';
+        input('require_tls').checked = v.require_tls !== false;
         setMsg('Saved', 'ok');
       });
     });

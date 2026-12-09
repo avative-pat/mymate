@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\PendingRequest;
 
 /**
- * HTTPS client for the Calix SMx northbound REST API (Basic auth, TLS verified).
+ * HTTPS client for the Calix SMx northbound REST API (Basic auth).
+ * TLS verification follows {@see SmxSettings::requireTls()} (default on).
  */
 class SmxClient
 {
@@ -97,7 +98,7 @@ class SmxClient
             return ['ok' => false, 'error' => 'Set the SMx base URL, username, and password first.', 'http_status' => null];
         }
         if (! str_starts_with(strtolower($url), 'https://')) {
-            return ['ok' => false, 'error' => 'SMx URL must use HTTPS (verified TLS).', 'http_status' => null];
+            return ['ok' => false, 'error' => 'SMx URL must use HTTPS.', 'http_status' => null];
         }
 
         $target = OutboundHostGuard::inspectUrl($url);
@@ -146,12 +147,19 @@ class SmxClient
 
     private function http(object $target): PendingRequest
     {
-        return Http::withBasicAuth($this->settings->username(), $this->settings->password())
+        $request = Http::withBasicAuth($this->settings->username(), $this->settings->password())
             ->acceptJson()
             ->timeout(30)
             ->connectTimeout(5)
             ->withoutRedirecting()
             ->withOptions($target->pinned());
+
+        // Opt-out is Calix-plugin only; MyMate UI TLS and other plugins are untouched.
+        if (! $this->settings->requireTls()) {
+            $request = $request->withoutVerifying();
+        }
+
+        return $request;
     }
 
     /**
@@ -185,7 +193,7 @@ class SmxClient
             return ['ok' => false, 'error' => 'Set the SMx base URL, username, and password first.', 'http_status' => null];
         }
         if (! str_starts_with(strtolower($url), 'https://')) {
-            return ['ok' => false, 'error' => 'SMx URL must use HTTPS (verified TLS).', 'http_status' => null];
+            return ['ok' => false, 'error' => 'SMx URL must use HTTPS.', 'http_status' => null];
         }
 
         $target = OutboundHostGuard::inspectUrl($url);
