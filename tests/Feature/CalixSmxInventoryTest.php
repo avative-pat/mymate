@@ -139,6 +139,7 @@ class CalixSmxInventoryTest extends TestCase
             'id' => $deviceId,
             'mgmt_ip' => '198.51.100.20',
             'poll_method' => PollMethod::None->value,
+            'device_type' => 'olt',
         ]);
 
         $link = PluginExternalLink::query()->where('external_id', 'olt:olt-b')->firstOrFail();
@@ -146,8 +147,14 @@ class CalixSmxInventoryTest extends TestCase
 
         $this->getJson('/api/devices/'.$deviceId)
             ->assertOk()
+            ->assertJsonPath('data.device_type', 'olt')
             ->assertJsonPath('data.smx.kind', 'olt')
             ->assertJsonPath('data.smx.external_id', 'olt:olt-b');
+
+        $this->getJson('/api/plugins')
+            ->assertOk()
+            ->assertJsonFragment(['type' => 'olt', 'label' => 'OLT'])
+            ->assertJsonFragment(['type' => 'ont', 'label' => 'ONT']);
     }
 
     public function test_ignored_candidates_are_not_reopened_by_sync(): void

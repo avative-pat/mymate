@@ -3,6 +3,7 @@
 namespace Examples\CalixSmx;
 
 use App\Plugins\Contracts\ContributesCredentials;
+use App\Plugins\Contracts\ContributesDeviceTypes;
 use App\Plugins\Contracts\ContributesLoopTicks;
 use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
@@ -14,7 +15,7 @@ use App\Support\EngineLog;
  * Phase 1: connection settings + HTTPS client test.
  * Phase 2: inventory sync into DiscoveryCandidate (never auto-promote).
  */
-class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesUi, ContributesSettings, ContributesLoopTicks
+class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDeviceTypes, ContributesUi, ContributesSettings, ContributesLoopTicks
 {
     public const ID = 'calix-smx';
 
@@ -42,6 +43,14 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesUi, C
     {
         return [
             ['type' => 'smx', 'label' => 'Calix SMx API'],
+        ];
+    }
+
+    public function deviceTypes(): array
+    {
+        return [
+            ['type' => 'olt', 'label' => 'OLT', 'abbr' => 'OLT'],
+            ['type' => 'ont', 'label' => 'ONT', 'abbr' => 'ONT'],
         ];
     }
 
