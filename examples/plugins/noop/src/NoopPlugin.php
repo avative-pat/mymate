@@ -3,6 +3,7 @@
 namespace Examples\Noop;
 
 use App\Plugins\Contracts\ContributesCredentials;
+use App\Plugins\Contracts\ContributesDeviceTypes;
 use App\Plugins\Contracts\ContributesLoopTicks;
 use App\Plugins\Contracts\ContributesUi;
 use App\Plugins\Contracts\Plugin;
@@ -11,7 +12,7 @@ use App\Plugins\Contracts\Plugin;
  * Example installable plugin (see examples/plugins/noop). Used in automated tests via
  * PluginInstaller::installDirectory — never auto-loaded from the MyMate repo.
  */
-class NoopPlugin implements Plugin, ContributesCredentials, ContributesLoopTicks, ContributesUi
+class NoopPlugin implements Plugin, ContributesCredentials, ContributesDeviceTypes, ContributesLoopTicks, ContributesUi
 {
     public const ID = 'noop';
 
@@ -35,6 +36,13 @@ class NoopPlugin implements Plugin, ContributesCredentials, ContributesLoopTicks
     public function credentialTypes(): array
     {
         return [];
+    }
+
+    public function deviceTypes(): array
+    {
+        return [
+            ['type' => 'noop-box', 'label' => 'No-op box', 'abbr' => 'NOP'],
+        ];
     }
 
     public function uiFeatures(): array

@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Device;
 
-use App\Enums\DeviceType;
 use App\Enums\PollMethod;
 use App\Rules\ManageableIp;
 use App\Support\DeviceIpScope;
+use App\Support\DeviceTypes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -38,7 +38,7 @@ class StoreDeviceRequest extends FormRequest
             'agent_id' => ['nullable', 'integer', 'exists:agents,id'],
             'map_x' => ['nullable', 'numeric'],
             'map_y' => ['nullable', 'numeric'],
-            'device_type' => ['sometimes', Rule::enum(DeviceType::class)],
+            'device_type' => ['sometimes', 'string', 'max:'.DeviceTypes::MAX_LEN, Rule::in(DeviceTypes::allowed())],
             'parent_device_id' => ['nullable', 'integer', 'exists:devices,id'],
             // Off = monitored but placed on no map (default on: lands on the default map).
             'place_on_map' => ['sometimes', 'boolean'],

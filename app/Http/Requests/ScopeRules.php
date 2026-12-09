@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\DeviceType;
+use App\Support\DeviceTypes;
 use Illuminate\Validation\Rule;
 
 /**
@@ -26,18 +26,19 @@ final class ScopeRules
             'scope' => ['nullable', 'array'],
             // The original single-choice shape.
             'scope.type' => ['nullable', Rule::in(['all', 'device_type', 'map', 'devices', 'combination'])],
-            'scope.device_type' => ['nullable', 'required_if:scope.type,device_type', Rule::enum(DeviceType::class)],
+            'scope.device_type' => ['nullable', 'required_if:scope.type,device_type', 'string', 'max:'.DeviceTypes::MAX_LEN, Rule::in(DeviceTypes::allowed())],
             'scope.map_id' => ['nullable', 'required_if:scope.type,map', 'integer', 'exists:maps,id'],
             'scope.device_ids' => ['nullable', 'required_if:scope.type,devices', 'array', 'max:'.self::MAX_DEVICES],
             'scope.device_ids.*' => ['integer', 'exists:devices,id'],
         ];
 
         // Combinations: the same fields on each side.
+        $typeMax = max(count(DeviceTypes::coreValues()) + 32, count(DeviceTypes::allowed()));
         foreach (['include', 'exclude'] as $side) {
             $rules += [
                 "scope.{$side}" => ['sometimes', 'array', 'prohibited_if:scope.type,all,device_type,map,devices'],
-                "scope.{$side}.device_types" => ['sometimes', 'array', 'max:'.count(DeviceType::cases())],
-                "scope.{$side}.device_types.*" => ['distinct', Rule::enum(DeviceType::class)],
+                "scope.{$side}.device_types" => ['sometimes', 'array', 'max:'.$typeMax],
+                "scope.{$side}.device_types.*" => ['distinct', 'string', 'max:'.DeviceTypes::MAX_LEN, Rule::in(DeviceTypes::allowed())],
                 "scope.{$side}.map_ids" => ['sometimes', 'array', 'max:'.self::MAX_MAPS],
                 "scope.{$side}.map_ids.*" => ['integer', 'distinct', 'exists:maps,id'],
                 "scope.{$side}.submaps" => ['sometimes', 'boolean'],

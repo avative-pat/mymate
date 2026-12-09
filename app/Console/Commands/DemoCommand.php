@@ -535,7 +535,7 @@ class DemoCommand extends Command
      */
     private function synthStorages(Device $device, float $memPct, float $t): array
     {
-        $server = $device->device_type?->value === 'server';
+        $server = $device->device_type === 'server';
         $ram = ($server ? 65536 : [256, 512, 1024, 2048][$device->id % 4]) * 1048576;
         $disk = $server ? 960 * 1073741824 : 128 * 1048576;
         $diskPct = 20 + ($device->id * 13) % 50 + 2 * sin($t / 43200);
@@ -575,7 +575,7 @@ class DemoCommand extends Command
      */
     private function synthRf(Device $device, float $t): array
     {
-        $ap = $device->device_type?->value === 'ap';
+        $ap = $device->device_type === 'ap';
         $station = str_contains(strtoupper($device->name), 'CPE');
         if (! $ap && ! $station) {
             return ['signal_dbm' => null, 'snr_db' => null, 'ccq_pct' => null, 'wireless_clients' => null];

@@ -102,13 +102,14 @@ class PluginController extends Controller
         return response()->json($result, $result['ok'] ? 200 : 422);
     }
 
-    /** @return array{plugins: list<array<string, mixed>>, ui_features: list<array<string, mixed>>, credential_types: list<array<string, mixed>>} */
+    /** @return array{plugins: list<array<string, mixed>>, ui_features: list<array<string, mixed>>, credential_types: list<array<string, mixed>>, device_types: list<array<string, mixed>>} */
     private function payload(PluginManager $plugins): array
     {
         return [
             'plugins' => $plugins->catalog(),
             'ui_features' => $plugins->uiFeatures(),
             'credential_types' => $plugins->credentialTypes(),
+            'device_types' => \App\Support\DeviceTypes::options(),
         ];
     }
 

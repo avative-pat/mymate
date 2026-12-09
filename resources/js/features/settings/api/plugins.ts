@@ -29,10 +29,19 @@ export interface PluginCredentialType {
     plugin: string;
 }
 
+export interface PluginDeviceType {
+    type: string;
+    label: string;
+    abbr: string;
+    plugin: string | null;
+}
+
 export interface PluginsPayload {
     plugins: PluginInfo[];
     ui_features: PluginUiFeature[];
     credential_types: PluginCredentialType[];
+    /** Core + active plugin device types for pickers/badges. */
+    device_types: PluginDeviceType[];
 }
 
 export interface PluginSettingsField {

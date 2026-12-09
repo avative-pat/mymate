@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\DeviceType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OutageResource;
 use App\Models\Device;
@@ -207,7 +206,7 @@ class OutageController extends Controller
             'map_id' => ['sometimes', 'integer'],
             'submaps' => ['sometimes', 'boolean'],
             'device_types' => ['sometimes', 'array'],
-            'device_types.*' => ['string', Rule::enum(DeviceType::class)],
+            'device_types.*' => ['string', 'max:'.\App\Support\DeviceTypes::MAX_LEN, Rule::in(\App\Support\DeviceTypes::filterable())],
             'min_duration' => ['sometimes', 'integer', 'min:0', 'max:86400'],
             'range' => ['sometimes', 'string', Rule::in(array_keys(OutageWindow::RANGES))],
             'tz' => ['sometimes', 'string', 'max:64'],
@@ -263,7 +262,7 @@ class OutageController extends Controller
     {
         $out = [];
         foreach (Device::query()->whereIn('id', $deviceIds)->get(['id', 'device_type']) as $device) {
-            $type = $device->device_type instanceof DeviceType ? $device->device_type->value : (string) ($device->device_type ?? 'unknown');
+            $type = (string) ($device->device_type ?? 'unknown');
             $out[(int) $device->id] = ['key' => "type:{$type}", 'label' => self::TYPE_LABELS[$type] ?? ucfirst($type), 'map_id' => null, 'type' => $type];
         }
         foreach ($deviceIds as $id) {
