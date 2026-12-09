@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowsClockwise, ArrowRight, Broadcast, ChartLine, Check, CloudArrowDown, Copy, DotsNine, Envelope, Eye, EyeSlash, Fingerprint, FloppyDisk, Gauge, GearSix, GlobeHemisphereWest, IdentificationBadge, Info, Key, LockKey, Palette, PaperPlaneTilt, Plus, PencilSimple, PlugsConnected, ShieldCheck, SpeakerHigh, Terminal, Trash, UsersFour, UsersThree, X } from '@phosphor-icons/react';
+import { ArrowsClockwise, ArrowRight, Broadcast, ChartLine, Check, CloudArrowDown, Copy, DotsNine, Envelope, Eye, EyeSlash, Fingerprint, FloppyDisk, Gauge, GearSix, GlobeHemisphereWest, IdentificationBadge, Info, Key, LockKey, Palette, PaperPlaneTilt, Plus, PencilSimple, PlugsConnected, PuzzlePiece, ShieldCheck, SpeakerHigh, Terminal, Trash, UsersFour, UsersThree, X } from '@phosphor-icons/react';
 import { Toggle } from '../../../components/Toggle';
 import { usePasskeys, useRegisterPasskey, useDeletePasskey, useGenerateRecoveryCodes, useSecuritySettings, useUpdateSecuritySettings, type Passkey } from '../../auth/api/passkeys';
 import { passkeysSupported } from '../../auth/lib/passkey';
@@ -9,6 +9,8 @@ import { useSystemStatus, type StatusLevel } from '../api/systemStatus';
 import { SensorsSection } from './SensorsSection';
 import { WallEmbedSection } from './WallEmbedSection';
 import { CmrControllerSection } from './CmrControllerSection';
+import { PluginsSection } from './PluginsSection';
+import { PluginSettingsPageHost, pluginSettingsTabId, usePluginSettingsPages } from '../../../plugins/components/PluginSettingsPages';
 import { SoundsSection } from './SoundsSection';
 import { useCredentials, useSaveCredential, useDeleteCredential, type CredentialInput } from '../api/credentials';
 import { useMailSettings, useUpdateMailSettings, useTestMail, type MailSettingsInput } from '../api/mailSettings';
@@ -2506,6 +2508,7 @@ const TABS: Tab[] = [
     { id: 'mail', label: 'Mail', icon: Envelope, adminOnly: true, render: () => <MailServerSection /> },
     { id: 'backups', label: 'Backups', icon: FloppyDisk, adminOnly: true, render: () => <BackupEngineSection /> },
     { id: 'cmr', label: 'CMR', icon: PlugsConnected, adminOnly: true, render: () => <CmrControllerSection /> },
+    { id: 'plugins', label: 'Plugins', icon: PuzzlePiece, adminOnly: true, render: () => <PluginsSection /> },
     { id: 'credentials', label: 'Credentials', icon: Key, adminOnly: true, render: () => <CredentialsSection /> },
     { id: 'sensors', label: 'Sensors', icon: Gauge, adminOnly: true, render: () => <SensorsSection /> },
     { id: 'graphs', label: 'Graphs', icon: ChartLine, adminOnly: true, render: () => <GraphDefaultsSection /> },
@@ -2553,7 +2556,15 @@ export function SettingsView() {
     // Engine cadence, mail server and credentials are admin-only config.
     // A read-only operator keeps just self-service (change own password), the rosters and API keys.
     const isAdmin = useIsAdmin();
-    const tabs = TABS.filter((t) => isAdmin || !t.adminOnly);
+    const pluginPages = usePluginSettingsPages();
+    const pluginTabs: Tab[] = pluginPages.map((page) => ({
+        id: pluginSettingsTabId(page.pluginId, page.id),
+        label: page.label,
+        icon: PuzzlePiece,
+        adminOnly: true,
+        render: () => <PluginSettingsPageHost pluginId={page.pluginId} pageId={page.id} />,
+    }));
+    const tabs = [...TABS.filter((t) => isAdmin || !t.adminOnly), ...(isAdmin ? pluginTabs : [])];
     // A link can open a given tab (?tab=sounds, from the speaker button), now or while already here.
     const [active, setActive] = useState(() => tabFromUrl() ?? tabs[0].id);
     useEffect(() => {

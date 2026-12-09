@@ -10,6 +10,7 @@ use App\Jobs\ManageHistoryPartitionsJob;
 use App\Jobs\ScanSubnetJob;
 use App\Models\Device;
 use App\Models\Subnet;
+use App\Plugins\PluginManager;
 use App\Services\Polling\PingDispatcher;
 use App\Services\Polling\PollDispatcher;
 use App\Support\EngineLog;
@@ -121,6 +122,8 @@ class LoopCommand extends Command
                 // Service probes (HTTP/TCP, GitHub #19) - dispatched on the poll cadence; each
                 // probe only actually runs when its own interval is due (a no-op if none exist).
                 app(PollDispatcher::class)->dispatchProbes();
+                // Enabled plugins only (Settings → Plugins). Disabled plugins contribute nothing.
+                app(PluginManager::class)->runLoopTicks();
                 $lastPoll = $now;
             }
             // Device resource metrics (cpu/mem/temp) on their own slower cadence, plus any

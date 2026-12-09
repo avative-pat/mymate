@@ -658,6 +658,13 @@ return [
         ],
     ],
 
+    // Installable (WordPress-style) plugins: zips uploaded under Settings → Plugins are extracted
+    // to storage/app/plugins/{id}. Only **active** installs are bootstrapped. Examples for
+    // developers/tests live in examples/plugins/ and are never auto-loaded.
+    'plugins' => [
+        'max_upload_bytes' => (int) env('MYMATE_PLUGIN_MAX_UPLOAD', 5_000_000),
+    ],
+
     // Demo mode (customer-facing sales demo). When enabled the app runs the REAL UI +
     // WebSocket pipeline but fed 100% synthetic data by `mymate:demo --run`, and the SPA
     // auto-logs-in a read-only viewer + shows the marketing overlay. Never enable on a

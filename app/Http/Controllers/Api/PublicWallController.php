@@ -123,7 +123,7 @@ class PublicWallController extends Controller
             'status' => $d->status->value,
             'map_x' => $d->map_x,
             'map_y' => $d->map_y,
-            'device_type' => $d->device_type?->value ?? 'unknown',
+            'device_type' => (string) ($d->device_type ?? 'unknown'),
             'icon' => $d->icon,
             'icon_color' => $d->icon_color,
             'vendor' => $d->vendor,

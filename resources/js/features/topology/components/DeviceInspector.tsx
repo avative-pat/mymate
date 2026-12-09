@@ -38,6 +38,7 @@ import { TraceModal } from './TraceModal';
 import { SetParentDialog } from './SetParentDialog';
 import { DeleteDeviceDialog } from './DeleteDeviceDialog';
 import { BackupSection } from '../../backups/components/BackupSection';
+import { PluginDevicePanels } from '../../../plugins/components/PluginDevicePanels';
 import { DeviceResources } from './DeviceResources';
 import { ProbesSection } from './ProbesSection';
 import { ConfirmDialog } from '../../../components/Dialog';
@@ -50,6 +51,7 @@ import { InterfaceChart } from './InterfaceChart';
 import { linkColor } from '../lib/linkColor';
 import { StatusDot } from '../../../components/StatusDot';
 import { DeviceTypeBadge } from '../../../components/DeviceTypeBadge';
+import { useDeviceTypeOptions } from '../../../lib/deviceTypes';
 import { DeviceGlyph } from '../nodes/DeviceGlyph';
 import { UpgradeStatusBadge } from '../../../components/UpgradeStatusBadge';
 import { relativeTime } from '../../../lib/relativeTime';
@@ -494,19 +496,11 @@ function InspectorShell({
     );
 }
 
-const DEVICE_TYPES: { value: DeviceType; label: string }[] = [
-    { value: 'router', label: 'Router' },
-    { value: 'switch', label: 'Switch' },
-    { value: 'ap', label: 'Access point' },
-    { value: 'server', label: 'Server' },
-    { value: 'internet', label: 'Internet' },
-    { value: 'unknown', label: 'Unknown' },
-];
-
-/** The device-type badge, click to reclassify (RTR/SW/AP/SRV/NET/DEV). */
+/** The device-type badge, click to reclassify (RTR/SW/AP/SRV/NET/DEV + plugin types). */
 function ClassificationPicker({ device }: { device: Device }) {
     const [open, setOpen] = useState(false);
     const update = useUpdateDevice();
+    const DEVICE_TYPES = useDeviceTypeOptions();
 
     function pick(value: DeviceType): void {
         setOpen(false);
@@ -1038,6 +1032,8 @@ export function DeviceInspector() {
             )}
 
             <BackupSection device={device} isAdmin={isAdmin} />
+
+            <PluginDevicePanels device={device} />
 
             {device.cmr && (
                 <Section title="CMR controller" right={device.cmr.connected ? 'connected' : 'offline'}>

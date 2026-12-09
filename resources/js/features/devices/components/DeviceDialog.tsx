@@ -12,18 +12,10 @@ import { Toggle } from '../../../components/Toggle';
 import { UseSnmpLocationButton } from './UseSnmpLocationButton';
 import { DeviceIconPicker } from './DeviceIconPicker';
 import type { Device, DeviceType, PollMethod } from '../../../types';
+import { useDeviceTypeOptions } from '../../../lib/deviceTypes';
 
 // Small field label so an operator knows what each input is (placeholders vanish once filled).
 const fieldLabel = 'block px-1 text-[11px] font-medium text-white/55';
-
-const DEVICE_TYPES: { value: DeviceType; label: string }[] = [
-    { value: 'unknown', label: 'Auto-detect type' },
-    { value: 'router', label: 'Router' },
-    { value: 'switch', label: 'Switch' },
-    { value: 'ap', label: 'Access point' },
-    { value: 'server', label: 'Server' },
-    { value: 'internet', label: 'Internet / upstream' },
-];
 
 const field =
     'w-full rounded-xl bg-white/[0.03] px-3 py-2 text-sm text-white ring-1 ring-white/10 outline-none ' +
@@ -76,6 +68,7 @@ export function DeviceDialog({
     onClose: () => void;
     onCreated?: (device: Device, placeOnMap: boolean) => void;
 }) {
+    const DEVICE_TYPES = useDeviceTypeOptions();
     const isAdmin = useIsAdmin();
     const create = useCreateDevice();
     const update = useUpdateDevice();
@@ -238,7 +231,9 @@ export function DeviceDialog({
                         <span className={fieldLabel}>Device type</span>
                         <select value={deviceType} onChange={(e) => setDeviceType(e.target.value as DeviceType)} className={field}>
                             {DEVICE_TYPES.map((t) => (
-                                <option key={t.value} value={t.value}>{t.label}</option>
+                                <option key={t.value} value={t.value}>
+                                    {t.value === 'unknown' ? 'Auto-detect type' : t.value === 'internet' ? 'Internet / upstream' : t.label}
+                                </option>
                             ))}
                         </select>
                     </label>

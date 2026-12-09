@@ -66,7 +66,8 @@ export interface OperatorGroup {
 
 export type PollMethod = 'snmp' | 'routeros' | 'none';
 export type DeviceStatus = 'up' | 'down' | 'unknown';
-export type DeviceType = 'router' | 'switch' | 'ap' | 'server' | 'internet' | 'unknown';
+/** Core enum values plus optional plugin-contributed slugs (e.g. olt/ont). */
+export type DeviceType = import('./lib/deviceTypes').DeviceType;
 
 export interface Device {
     id: number;

@@ -25,6 +25,9 @@ import { UpgradesView } from '../upgrades/components/UpgradesView';
 import { BackupsView } from '../backups/components/BackupsView';
 import { ImportView } from '../import/components/ImportView';
 import { useMapRoute } from '../maps/lib/useMapRoute';
+import { PluginFrontendLoader } from '../../plugins/components/PluginFrontendLoader';
+import { PluginRouteView } from '../../plugins/components/PluginRouteView';
+import { pluginRouteFromPath } from '../../lib/shellStore';
 
 /**
  * The NOC console shell: a full-width top bar over a row of [nav rail | active
@@ -78,6 +81,8 @@ export function AppShell() {
         if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     };
 
+    const pluginLoader = <PluginFrontendLoader />;
+
     const mainView = (
         <main className="relative min-w-0 flex-1">
             {view === 'map' && <MapArea />}
@@ -94,6 +99,10 @@ export function AppShell() {
             {view === 'backups' && <BackupsView />}
             {view === 'settings' && <SettingsView />}
             {view === 'import' && <ImportView />}
+            {view === 'plugin' && (() => {
+                const r = pluginRouteFromPath(window.location.pathname);
+                return r ? <PluginRouteView pluginId={r.pluginId} routeId={r.routeId} /> : null;
+            })()}
         </main>
     );
 
@@ -113,6 +122,7 @@ export function AppShell() {
     if (wallboard) {
         return (
             <div className="relative flex h-screen flex-col overflow-hidden bg-surface-deep text-zinc-100">
+                {pluginLoader}
                 {meshGlow}
                 <div className="flex min-h-0 flex-1">{mainView}</div>
                 <div className="fixed right-4 top-4 z-30 flex items-center gap-2">
@@ -146,6 +156,7 @@ export function AppShell() {
         // insets keep the chrome clear of a notch / home indicator (0 in a normal tab, only
         // non-zero when installed to the home screen or in notched landscape).
         <div className="relative flex h-[calc(100dvh-var(--app-inset-top,0px))] flex-col overflow-hidden bg-surface-deep pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-zinc-100">
+            {pluginLoader}
             {meshGlow}
 
             <TopBar />

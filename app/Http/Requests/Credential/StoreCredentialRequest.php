@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Credential;
 
+use App\Support\CredentialTypes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,7 @@ class StoreCredentialRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', Rule::in(['snmp', 'routeros', 'ssh'])],
+            'type' => ['required', Rule::in(CredentialTypes::allowed())],
             // SNMP version: v1/v2c use a community, v3 uses the USM fields below.
             'snmp_version' => ['nullable', Rule::in(['1', '2c', '3'])],
             'snmp_community' => ['nullable', 'string', Rule::requiredIf(fn () => $this->input('type') === 'snmp' && $this->input('snmp_version') !== '3')],
@@ -33,12 +34,13 @@ class StoreCredentialRequest extends FormRequest
             'snmp_auth_passphrase' => ['nullable', 'string', 'min:8', Rule::requiredIf(fn () => $this->isV3() && $this->input('snmp_sec_level') !== 'noAuthNoPriv')],
             'snmp_priv_protocol' => ['nullable', Rule::in(['DES', 'AES', 'AES-192', 'AES-256'])],
             'snmp_priv_passphrase' => ['nullable', 'string', 'min:8', Rule::requiredIf(fn () => $this->isV3() && $this->input('snmp_sec_level') === 'authPriv')],
-            // RouterOS + SSH creds are username logins.
-            'username' => ['nullable', 'string', Rule::requiredIf(fn () => in_array($this->input('type'), ['routeros', 'ssh'], true))],
-            // Password: always for RouterOS; for SSH only when no private key is supplied
+            // RouterOS + SSH + plugin API creds are username logins.
+            'username' => ['nullable', 'string', Rule::requiredIf(fn () => in_array($this->input('type'), ['routeros', 'ssh'], true) || in_array($this->input('type'), CredentialTypes::pluginTypes(), true))],
+            // Password: always for RouterOS / plugin API types; for SSH only when no private key is supplied
             // (an SSH credential can authenticate with a key instead of a password).
             'password' => ['nullable', 'string', Rule::requiredIf(
                 fn () => $this->input('type') === 'routeros'
+                    || in_array($this->input('type'), CredentialTypes::pluginTypes(), true)
                     || ($this->input('type') === 'ssh' && ! $this->filled('private_key'))
             )],
             // SSH private key (PEM / OpenSSH). Stored encrypted, never returned.

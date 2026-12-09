@@ -21,7 +21,7 @@ class DeviceSummaryResource extends JsonResource
             'status' => $this->status->value,
             'monitored' => (bool) $this->monitored,
             'poll_method' => $this->poll_method->value,
-            'device_type' => $this->device_type?->value ?? 'unknown',
+            'device_type' => (string) ($this->device_type ?? 'unknown'),
             'vendor' => $this->vendor,
             'model' => $this->model,
             'parent_device_id' => $this->parent_device_id,

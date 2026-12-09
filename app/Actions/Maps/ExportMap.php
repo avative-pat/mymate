@@ -29,7 +29,7 @@ class ExportMap
             'key' => $keyOf($p->device),
             'name' => $p->device->name,
             'mgmt_ip' => $p->device->mgmt_ip,
-            'device_type' => $p->device->device_type?->value,
+            'device_type' => $p->device->device_type,
             'poll_method' => $p->device->poll_method->value,
             'icon' => $p->device->icon,
             'icon_color' => $p->device->icon_color,

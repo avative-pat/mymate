@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Credential;
 
+use App\Support\CredentialTypes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +22,7 @@ class UpdateCredentialRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'type' => ['sometimes', 'required', Rule::in(['snmp', 'routeros', 'ssh'])],
+            'type' => ['sometimes', 'required', Rule::in(CredentialTypes::allowed())],
             'snmp_community' => ['nullable', 'string'],
             'snmp_version' => ['sometimes', Rule::in(['1', '2c', '3'])],
             // v3 USM. Secrets are write-only (blank = keep); the controller drops blanks, so no

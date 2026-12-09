@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsurePluginActive;
 use App\Http\Middleware\EnsurePasskeyVerified;
 use App\Http\Middleware\IgnoreUntrustedForwardedFor;
 use App\Http\Middleware\SecurityHeaders;
@@ -56,7 +57,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [EnsureAccountActive::class]);
 
         // `admin` gates the operator-management write routes.
-        $middleware->alias(['admin' => EnsureAdmin::class]);
+        $middleware->alias([
+            'admin' => EnsureAdmin::class,
+            'plugin' => EnsurePluginActive::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // JSON errors for the API and for any JSON request (e.g. the SPA's web-group
