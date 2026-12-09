@@ -6,6 +6,7 @@ use App\Plugins\Contracts\ContributesCredentials;
 use App\Plugins\Contracts\ContributesDeviceDownSignals;
 use App\Plugins\Contracts\ContributesDeviceTypes;
 use App\Plugins\Contracts\ContributesLoopTicks;
+use App\Plugins\Contracts\ContributesPollMethods;
 use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
 use App\Plugins\Contracts\Plugin;
@@ -16,8 +17,9 @@ use App\Support\EngineLog;
  * Phase 1: connection settings + HTTPS client test.
  * Phase 2: inventory sync into DiscoveryCandidate (never auto-promote).
  * Phase 3: standing-alarm poll onto DeviceDown policies + device panel.
+ * Phase 4: SMx poll method — promote sets poll_method=smx; status from SMx not fping.
  */
-class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDeviceTypes, ContributesUi, ContributesSettings, ContributesLoopTicks, ContributesDeviceDownSignals
+class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDeviceTypes, ContributesPollMethods, ContributesUi, ContributesSettings, ContributesLoopTicks, ContributesDeviceDownSignals
 {
     public const ID = 'calix-smx';
 
@@ -25,11 +27,16 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDevic
 
     private static int $ticksSinceAlarms = 0;
 
+    private static int $ticksSinceStatus = 0;
+
     /** Inventory about once per minute at a 5s loop cadence. */
     private const INVENTORY_EVERY_TICKS = 12;
 
     /** Standing alarms about every 15s at a 5s loop cadence. */
     private const ALARMS_EVERY_TICKS = 3;
+
+    /** Device status from SMx about every 15s (same cadence as alarms). */
+    private const STATUS_EVERY_TICKS = 3;
 
     public function id(): string
     {
@@ -58,6 +65,13 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDevic
         return [
             ['type' => 'olt', 'label' => 'OLT', 'abbr' => 'OLT'],
             ['type' => 'ont', 'label' => 'ONT', 'abbr' => 'ONT'],
+        ];
+    }
+
+    public function pollMethods(): array
+    {
+        return [
+            ['method' => 'smx', 'label' => 'Calix SMx'],
         ];
     }
 
@@ -136,6 +150,19 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDevic
 
         self::$ticksSinceInventory++;
         self::$ticksSinceAlarms++;
+        self::$ticksSinceStatus++;
+
+        if (self::$ticksSinceStatus >= self::STATUS_EVERY_TICKS) {
+            self::$ticksSinceStatus = 0;
+            try {
+                $stats = (new PollSmxDeviceStatus(new SmxClient(SmxSettings::make())))();
+                if ($stats['error']) {
+                    EngineLog::warning('calix-smx: status poll error', $stats);
+                }
+            } catch (\Throwable $e) {
+                EngineLog::warning('calix-smx: status poll failed', ['error' => $e->getMessage()]);
+            }
+        }
 
         if (self::$ticksSinceAlarms >= self::ALARMS_EVERY_TICKS) {
             self::$ticksSinceAlarms = 0;
@@ -167,5 +194,6 @@ class CalixSmxPlugin implements Plugin, ContributesCredentials, ContributesDevic
     {
         self::$ticksSinceInventory = self::INVENTORY_EVERY_TICKS;
         self::$ticksSinceAlarms = self::ALARMS_EVERY_TICKS;
+        self::$ticksSinceStatus = self::STATUS_EVERY_TICKS;
     }
 }

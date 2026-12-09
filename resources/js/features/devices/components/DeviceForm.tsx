@@ -64,6 +64,7 @@ export function DeviceForm() {
                 <option value="snmp">SNMP</option>
                 <option value="routeros">RouterOS API</option>
                 <option value="none">Ping only (no throughput)</option>
+                <option value="smx">Calix SMx</option>
             </select>
 
             {/* Credential for the chosen poll method. Without one, interface discovery

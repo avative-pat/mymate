@@ -27,7 +27,7 @@ export type DeviceAttributeClip = DeviceAttribute & { fromId: number; fromName: 
 export type DeviceAttributeKind = DeviceAttribute['kind'];
 
 const STORAGE_KEY = 'mymate.device-attribute-clipboard.v1';
-const POLL_METHODS: readonly string[] = ['none', 'snmp', 'routeros'];
+const POLL_METHODS: readonly string[] = ['none', 'snmp', 'routeros', 'smx'];
 
 const listeners = new Set<() => void>();
 let current: DeviceAttributeClip | null = null;
@@ -42,7 +42,11 @@ export function attributeOf(device: Device, kind: DeviceAttributeKind): DeviceAt
                 ? { kind, latitude: device.geo_latitude, longitude: device.geo_longitude }
                 : null;
         case 'poll':
-            return { kind, poll_method: device.poll_method, credential_id: device.poll_method === 'none' ? null : device.credential_id };
+            return {
+                kind,
+                poll_method: device.poll_method,
+                credential_id: device.poll_method === 'none' || device.poll_method === 'smx' ? null : device.credential_id,
+            };
         case 'parent':
             return { kind, parent_device_id: device.parent_device_id, parent_name: device.parent_device_id === null ? null : device.parent_name };
     }

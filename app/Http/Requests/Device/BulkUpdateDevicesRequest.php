@@ -143,7 +143,11 @@ class BulkUpdateDevicesRequest extends FormRequest
     private function checkCredentials(Validator $validator, array $changes): void
     {
         $method = $changes['poll_method'] ?? null;
-        if ($method !== null && $method !== PollMethod::None->value && ! array_key_exists('credential_id', $changes)) {
+        // Ping-only and SMx use no device credential (SMx authenticates via plugin settings).
+        if ($method !== null
+            && $method !== PollMethod::None->value
+            && $method !== PollMethod::Smx->value
+            && ! array_key_exists('credential_id', $changes)) {
             $validator->errors()->add('changes.credential_id', 'Choose the credential to use with the new poll method.');
 
             return;

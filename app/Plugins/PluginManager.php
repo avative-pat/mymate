@@ -7,6 +7,7 @@ use App\Plugins\Contracts\ContributesCredentials;
 use App\Plugins\Contracts\ContributesDeviceDownSignals;
 use App\Plugins\Contracts\ContributesDeviceTypes;
 use App\Plugins\Contracts\ContributesLoopTicks;
+use App\Plugins\Contracts\ContributesPollMethods;
 use App\Plugins\Contracts\ContributesSettings;
 use App\Plugins\Contracts\ContributesUi;
 use App\Plugins\Contracts\Plugin;
@@ -169,6 +170,39 @@ class PluginManager
                 }
             } catch (\Throwable $e) {
                 EngineLog::warning('plugin: deviceTypes failed', [
+                    'plugin' => $plugin->id(),
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return list<array{method: string, label: string, plugin: string}>
+     */
+    public function pollMethods(): array
+    {
+        $out = [];
+        foreach ($this->activePlugins() as $plugin) {
+            if (! $plugin instanceof ContributesPollMethods) {
+                continue;
+            }
+            try {
+                foreach ($plugin->pollMethods() as $method) {
+                    $slug = (string) ($method['method'] ?? '');
+                    if ($slug === '') {
+                        continue;
+                    }
+                    $out[] = [
+                        'method' => $slug,
+                        'label' => (string) ($method['label'] ?? $slug),
+                        'plugin' => $plugin->id(),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                EngineLog::warning('plugin: pollMethods failed', [
                     'plugin' => $plugin->id(),
                     'error' => $e->getMessage(),
                 ]);

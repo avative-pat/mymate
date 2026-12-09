@@ -64,7 +64,8 @@ export interface OperatorGroup {
     user_ids: number[];
 }
 
-export type PollMethod = 'snmp' | 'routeros' | 'none';
+/** Core methods plus plugin slugs (e.g. `smx` while Calix is active). */
+export type PollMethod = 'snmp' | 'routeros' | 'none' | 'smx' | (string & {});
 export type DeviceStatus = 'up' | 'down' | 'unknown';
 /** Core enum values plus optional plugin-contributed slugs (e.g. olt/ont). */
 export type DeviceType = import('./lib/deviceTypes').DeviceType;

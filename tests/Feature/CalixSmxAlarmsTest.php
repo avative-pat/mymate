@@ -102,7 +102,7 @@ class CalixSmxAlarmsTest extends TestCase
         $this->configure();
 
         $device = $this->promoteOlt('olt-alarms', '198.51.100.40');
-        $this->assertSame(PollMethod::None, $device->poll_method);
+        $this->assertSame(PollMethod::Smx, $device->poll_method);
         // Reachable via ping — SMx CRITICAL must still drive DeviceDown without flipping status.
         $device->forceFill(['status' => DeviceStatus::Up])->save();
 

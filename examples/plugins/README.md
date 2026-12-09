@@ -44,8 +44,25 @@ public/              # optional alternate static root (same rules as frontend/)
 
 | Hook | Side |
 |------|------|
-| Credentials, loop ticks, settings schema, device types (`Contributes*`) | PHP |
+| Credentials, loop ticks, settings schema, device types, poll methods (`Contributes*`) | PHP |
 | Settings pages, nav routes, device panels | Prebuilt JS via `MyMatePlugins.register` |
+
+#### `ContributesPollMethods`
+
+Active plugins may register extra poll methods beyond SNMP / RouterOS / none:
+
+```php
+public function pollMethods(): array
+{
+    return [
+        ['method' => 'smx', 'label' => 'Calix SMx'],
+    ];
+}
+```
+
+- Shown in device pickers via `GET /api/plugins` → `data.poll_methods` while the plugin is **active**
+- Stored `devices.poll_method` values remain valid if the plugin is deactivated (no crash); status polling stops until the plugin is active again
+- SNMP and RouterOS throughput paths stay unchanged
 
 #### `ContributesDeviceTypes`
 

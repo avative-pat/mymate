@@ -122,6 +122,7 @@ export function DeviceEditModal({ device, onClose }: { device: Device; onClose: 
                                 <option value="snmp">SNMP</option>
                                 <option value="routeros">RouterOS API</option>
                                 <option value="none">Ping only (no throughput)</option>
+                                <option value="smx">Calix SMx</option>
                             </select>
                         </label>
 

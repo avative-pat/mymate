@@ -10,7 +10,7 @@ import { HistoryGraph } from './HistoryGraph';
 import { Card, Detail, Empty } from './ui';
 import type { Device } from '../../../types';
 
-const pollLabel: Record<string, string> = { snmp: 'SNMP', routeros: 'RouterOS API', none: 'Ping only' };
+const pollLabel: Record<string, string> = { snmp: 'SNMP', routeros: 'RouterOS API', none: 'Ping only', smx: 'Calix SMx' };
 
 function uptime(device: Device): string {
     if (device.uptime_seconds === null) return '-';

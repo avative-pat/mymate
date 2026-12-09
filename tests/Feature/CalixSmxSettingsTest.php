@@ -52,7 +52,8 @@ class CalixSmxSettingsTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['id' => self::PLUGIN_ID, 'active' => true, 'has_settings' => true])
             ->assertJsonFragment(['id' => 'calix-smx.settings'])
-            ->assertJsonFragment(['type' => 'smx', 'label' => 'Calix SMx API']);
+            ->assertJsonFragment(['type' => 'smx', 'label' => 'Calix SMx API'])
+            ->assertJsonFragment(['method' => 'smx', 'label' => 'Calix SMx']);
 
         $this->assertContains('smx', CredentialTypes::allowed());
 

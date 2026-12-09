@@ -9,7 +9,7 @@ use App\Support\EngineLog;
 
 /**
  * Pull SMx-managed OLTs (GET /config/device) and their ONTs into the discovery review queue.
- * Never creates Device rows — operators promote through the existing flow (poll_method none).
+ * Never creates Device rows — operators promote through the existing flow (poll_method smx).
  */
 class SyncSmxInventory
 {

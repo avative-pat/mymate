@@ -36,12 +36,20 @@ export interface PluginDeviceType {
     plugin: string | null;
 }
 
+export interface PluginPollMethod {
+    method: string;
+    label: string;
+    plugin: string | null;
+}
+
 export interface PluginsPayload {
     plugins: PluginInfo[];
     ui_features: PluginUiFeature[];
     credential_types: PluginCredentialType[];
     /** Core + active plugin device types for pickers/badges. */
     device_types: PluginDeviceType[];
+    /** Core + active plugin poll methods for pickers. */
+    poll_methods?: PluginPollMethod[];
 }
 
 export interface PluginSettingsField {

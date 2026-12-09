@@ -25,6 +25,7 @@ import { useDiscoverDevice } from '../api/discoverDevice';
 import { useUpdateDevice } from '../../devices/api/updateDevice';
 import { useUpgradeDevices } from '../../devices/api/upgradeDevices';
 import { useCredentials } from '../../settings/api/credentials';
+import { usePlugins } from '../../settings/api/plugins';
 import { useDeviceLinks } from '../api/getLinks';
 import { useDeleteLink } from '../api/deleteLink';
 import { useMap, useAddDeviceToMap, useRemoveDeviceFromMap } from '../../maps/api/maps';
@@ -60,7 +61,12 @@ import { usePlaybackOverrides } from '../../geo/hooks/usePlaybackOverrides';
 import { PlaybackInspectorBanner } from '../../geo/components/PlaybackBar';
 import { UPGRADE_IN_PROGRESS, type Device, type DeviceStatus, type DeviceType, type Link, type NetworkInterface, type PollMethod } from '../../../types';
 
-const pollLabel: Record<string, string> = { snmp: 'SNMP v2c', routeros: 'RouterOS API', none: 'Ping only' };
+const pollLabel: Record<string, string> = {
+    snmp: 'SNMP v2c',
+    routeros: 'RouterOS API',
+    none: 'Ping only',
+    smx: 'Calix SMx',
+};
 
 const statusBadge: Record<DeviceStatus, { label: string; cls: string }> = {
     up: { label: 'Operational', cls: 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/25' },
@@ -140,7 +146,7 @@ function Detail({ label, value, mono }: { label: string; value: string; mono?: b
     );
 }
 
-const POLL_METHOD_OPTIONS: { value: PollMethod; label: string }[] = [
+const CORE_POLL_METHOD_OPTIONS: { value: PollMethod; label: string }[] = [
     { value: 'snmp', label: 'SNMP v2c' },
     { value: 'routeros', label: 'RouterOS API' },
     { value: 'none', label: 'Ping only' },
@@ -150,6 +156,25 @@ const POLL_METHOD_OPTIONS: { value: PollMethod; label: string }[] = [
 // device to ping-only (no throughput) - or back - right from the inspector.
 function PollMethodPicker({ device }: { device: Device }) {
     const update = useUpdateDevice();
+    const { data: plugins } = usePlugins();
+    const options = useMemo(() => {
+        const seen = new Set(CORE_POLL_METHOD_OPTIONS.map((o) => o.value));
+        const extra: { value: PollMethod; label: string }[] = [];
+        for (const row of plugins?.poll_methods ?? []) {
+            if (!row?.method || seen.has(row.method)) continue;
+            seen.add(row.method);
+            extra.push({ value: row.method, label: row.label || row.method });
+        }
+        // Keep the device's current method visible even if its plugin is inactive.
+        if (!seen.has(device.poll_method)) {
+            extra.push({
+                value: device.poll_method,
+                label: pollLabel[device.poll_method] ?? device.poll_method,
+            });
+        }
+        return [...CORE_POLL_METHOD_OPTIONS, ...extra];
+    }, [plugins?.poll_methods, device.poll_method]);
+
     return (
         <div className="min-w-0">
             <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-white/30">Poll method</p>
@@ -165,7 +190,7 @@ function PollMethodPicker({ device }: { device: Device }) {
                 }}
                 className="-ml-1 mt-0.5 w-full truncate rounded-md bg-white/[0.03] px-1 py-0.5 text-sm text-white/85 outline-none ring-1 ring-white/10 transition hover:ring-white/25 focus:ring-emerald-400/50"
             >
-                {POLL_METHOD_OPTIONS.map((o) => (
+                {options.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
             </select>
@@ -708,7 +733,7 @@ export function DeviceInspector() {
     // Ping-only device: watched for up/down, never throughput-polled - so
     // no throughput service row, no interface list, no throughput chart (all honest
     // "nothing to show" rather than a perpetually-empty/errored section).
-    const pingOnly = device.poll_method === 'none';
+    const pingOnly = device.poll_method === 'none' || device.poll_method === 'smx';
 
     // Built-in reachability derived from existing signals: ping = fping status; the poll-method
     // reachability follows whether util is flowing. Operator-defined HTTP/TCP checks are the

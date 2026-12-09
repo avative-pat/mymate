@@ -1,8 +1,8 @@
 {
   "id": "calix-smx",
   "name": "Calix SMx",
-  "version": "0.2.1",
-  "description": "Monitor Calix access gear through an SMx northbound REST API (server-side HTTPS). Registers OLT/ONT device types; inventory sync plus standing-alarm poll onto DeviceDown policies and the device panel. Optional require-TLS toggle (default on).",
+  "version": "0.3.0",
+  "description": "Monitor Calix access gear through an SMx northbound REST API (server-side HTTPS). Registers OLT/ONT device types and an SMx poll method; inventory sync, standing-alarm poll, and SMx-driven device status. Optional require-TLS toggle (default on).",
   "bootstrap": "bootstrap.php",
   "autoload": {
     "psr-4": {
