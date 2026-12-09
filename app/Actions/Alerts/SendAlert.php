@@ -189,7 +189,7 @@ class SendAlert
             'id' => $device->id,
             'name' => $device->name,
             'mgmt_ip' => $device->mgmt_ip,
-            'type' => $device->device_type?->value,
+            'type' => $device->device_type,
             'vendor' => $device->vendor,
             'model' => $device->model,
             'site' => $device->site?->name,

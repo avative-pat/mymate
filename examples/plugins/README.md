@@ -44,8 +44,29 @@ public/              # optional alternate static root (same rules as frontend/)
 
 | Hook | Side |
 |------|------|
-| Credentials, loop ticks, settings schema (`Contributes*`) | PHP |
+| Credentials, loop ticks, settings schema, device types (`Contributes*`) | PHP |
 | Settings pages, nav routes, device panels | Prebuilt JS via `MyMatePlugins.register` |
+
+#### `ContributesDeviceTypes`
+
+Active plugins may register extra device types beyond the core enum
+(`router` / `switch` / `ap` / `server` / `internet` / `unknown`):
+
+```php
+public function deviceTypes(): array
+{
+    return [
+        ['type' => 'olt', 'label' => 'OLT', 'abbr' => 'OLT'],
+        ['type' => 'ont', 'label' => 'ONT', 'abbr' => 'ONT'],
+    ];
+}
+```
+
+- `type`: slug `^[a-z][a-z0-9_-]{0,31}$`, must not collide with a core value
+- Shown in device / scope / outage pickers and badges only while the plugin is **active**
+- Validation for new assignments uses core + active plugin types
+- Devices that already store a plugin type keep that value if the plugin is deactivated or removed; the UI degrades the label/abbr from the slug
+- Catalog: `GET /api/plugins` → `data.device_types` (core + active plugins)
 
 ## Shipped examples
 

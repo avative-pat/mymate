@@ -18,7 +18,11 @@ of commit subjects.
   then activate or deactivate it. Bundles use `plugin.json` + `bootstrap.php` under
   `storage/app/plugins/{id}`; only active installs are loaded. Inactive or missing plugins do no
   poll, discovery, route, or nav work. Example packages for developers/tests live in
-  `examples/plugins/` and are never auto-loaded. Active plugins may also contribute credential types and ship prebuilt frontend assets (`frontend/` in the zip) that core loads only while active — settings pages, routes, and device panels via `MyMatePlugins.register`.
+  `examples/plugins/` and are never auto-loaded. Active plugins may contribute credential types,
+  custom device types (`ContributesDeviceTypes` — validated on devices/scopes/outages and shown in
+  pickers/badges only while active; stored values survive deactivate with a degraded label), and
+  prebuilt frontend assets (`frontend/` in the zip) that core loads only while active — settings
+  pages, routes, and device panels via `MyMatePlugins.register`.
 - Map notes can link to more places. `tel:` numbers work everywhere, including the public
   wallboard. Notes can also open `vnc://`, `sftp://` and `scp://` sessions (alongside the
   existing `ssh://`), AnyDesk (`anydesk:`), TeamViewer (`teamviewer10:`, `tvcontrol1:`) and

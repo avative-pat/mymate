@@ -1,4 +1,5 @@
 import type { AlertScope, DeviceType, NetworkMap, ScopeRule } from '../types';
+import { CORE_DEVICE_TYPE_OPTIONS } from './deviceTypes';
 
 /**
  * Helpers for targeting scopes (alert policies, maintenance windows, custom sensors). A saved
@@ -8,14 +9,8 @@ import type { AlertScope, DeviceType, NetworkMap, ScopeRule } from '../types';
  * sub-maps).
  */
 
-export const SCOPE_DEVICE_TYPES: { value: DeviceType; label: string }[] = [
-    { value: 'router', label: 'Router' },
-    { value: 'switch', label: 'Switch' },
-    { value: 'ap', label: 'Access point' },
-    { value: 'server', label: 'Server' },
-    { value: 'internet', label: 'Internet' },
-    { value: 'unknown', label: 'Unknown' },
-];
+/** @deprecated Prefer useDeviceTypeOptions() so active plugin types appear. */
+export const SCOPE_DEVICE_TYPES = CORE_DEVICE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label }));
 
 /**
  * Fully spelled-out combination: every list present, submaps a real boolean, and the
@@ -76,7 +71,7 @@ export function hasIncludeRules(scope: AlertScope | null | undefined): boolean {
 }
 
 function typeNames(types: DeviceType[]): string {
-    return types.map((t) => SCOPE_DEVICE_TYPES.find((o) => o.value === t)?.label.toLowerCase() ?? t).join(', ');
+    return types.map((t) => SCOPE_DEVICE_TYPES.find((o) => o.value === t)?.label.toLowerCase() ?? String(t).replace(/[-_]/g, ' ')).join(', ');
 }
 
 function mapNames(ids: number[], maps: NetworkMap[] | undefined, submaps: boolean): string {
